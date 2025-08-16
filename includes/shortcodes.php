@@ -39,6 +39,9 @@ function medbeafgallery_shortcode($atts) {
     wp_enqueue_style('medbeafgallery-css', MEDBEAFGALLERY_URL . 'assets/css/gallery.css', array(), MEDBEAFGALLERY_VERSION);
     wp_enqueue_script('medbeafgallery-js', MEDBEAFGALLERY_URL . 'assets/js/gallery.js', array('jquery'), MEDBEAFGALLERY_VERSION, true);
 
+    // Mark that gallery shortcode was rendered for fallback CSS detection
+    do_action('medbeafgallery_shortcode_rendered');
+
     // Ensure custom colors are output (this will be called by wp_head hook)
     // add_action('wp_footer', 'medbeafgallery_output_custom_colors', 5);
 

@@ -4,9 +4,10 @@ Tags: before-after, medical, gallery, comparison, healthcare
 Requires at least: 5.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.2.9
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
+Donate link: https://buymeacoffee.com/wpplugindev
 
 A simple before-after image gallery plugin designed for medical professionals and healthcare practices.
 

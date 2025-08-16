@@ -378,21 +378,27 @@ function medbeafgallery_output_custom_colors() {
             --medbeafgallery-primary-50: ' . esc_attr($hex_to_rgba($primary_solid, 0.5)) . ';
         }
 
-        /* Navigation Buttons */
+        /* Navigation Buttons - Increased specificity */
+        body .medbeafgallery-nav-btn:hover,
         .medbeafgallery-nav-btn:hover {
             color: var(--medbeafgallery-primary-solid) !important;
         }
 
-        /* Category Items */
+        /* Category Items - Increased specificity */
+        body .medbeafgallery-carousel-item.active::after,
         .medbeafgallery-carousel-item.active::after {
             background: var(--medbeafgallery-primary) !important;
         }
 
+        body .medbeafgallery-carousel-item:hover img,
+        body .medbeafgallery-carousel-item.active img,
         .medbeafgallery-carousel-item:hover img,
         .medbeafgallery-carousel-item.active img {
             border-color: var(--medbeafgallery-primary-solid) !important;
         }
 
+        body .medbeafgallery-carousel-item.active p,
+        body .medbeafgallery-carousel-item.active .medbeafgallery-category-name,
         .medbeafgallery-carousel-item.active p,
         .medbeafgallery-carousel-item.active .medbeafgallery-category-name {
             color: var(--medbeafgallery-primary-solid) !important;
@@ -589,12 +595,140 @@ function medbeafgallery_output_custom_colors() {
         }';
     }
 
-    // Add inline CSS to the main gallery stylesheet
-    wp_add_inline_style('medbeafgallery-css', $custom_css);
+    // Add inline CSS to the main gallery stylesheet - try multiple approaches for theme compatibility
+    if (wp_style_is('medbeafgallery-css', 'enqueued') || wp_style_is('medbeafgallery-css', 'done')) {
+        wp_add_inline_style('medbeafgallery-css', $custom_css);
+    } else {
+        // Fallback: Try to add to any available stylesheet
+        global $wp_styles;
+        if (isset($wp_styles->registered['medbeafgallery-css'])) {
+            wp_add_inline_style('medbeafgallery-css', $custom_css);
+        } else {
+            // Last resort: Create a standalone style tag
+            add_action('wp_head', function() use ($custom_css) {
+                echo '<style id="medbeafgallery-custom-colors">' . $custom_css . '</style>';
+            }, 100);
+        }
+    }
 }
 
-// Add the function to wp_enqueue_scripts to ensure CSS is properly enqueued
-add_action('wp_enqueue_scripts', 'medbeafgallery_output_custom_colors');
+// Add the function to wp_enqueue_scripts AND wp_head to ensure CSS is properly enqueued
+// Priority 15 ensures it runs after most theme styles are loaded
+add_action('wp_enqueue_scripts', 'medbeafgallery_output_custom_colors', 15);
+add_action('wp_head', 'medbeafgallery_output_custom_colors', 100);
+
+/**
+ * Fallback function to output custom CSS in footer if inline styles failed
+ */
+function medbeafgallery_fallback_custom_css() {
+    // Check if gallery shortcode was used on this page or if we're on a page with gallery content
+    global $post;
+    $has_gallery = false;
+
+    if ($post && has_shortcode($post->post_content, 'medbeafgallery')) {
+        $has_gallery = true;
+    }
+
+    // Also check if any gallery elements exist on the page
+    if (!$has_gallery) {
+        // This runs in footer, so we can check if gallery was rendered
+        $has_gallery = did_action('medbeafgallery_shortcode_rendered') > 0;
+    }
+
+    if (!$has_gallery) {
+        return;
+    }
+
+    // Always output fallback styles for problematic themes
+    $settings = get_option('medbeafgallery_settings', array());
+    $primary_color = !empty($settings['gallery_primary_color']) ? sanitize_text_field($settings['gallery_primary_color']) : '#3b82f6';
+
+    // Enhanced fallback CSS with higher specificity
+    echo '<style id="medbeafgallery-fallback-css">
+        /* Medical Before After Gallery - Enhanced Fallback Styles */
+        body .medbeafgallery-nav-btn:hover,
+        html body .medbeafgallery-nav-btn:hover { color: ' . esc_attr($primary_color) . ' !important; }
+
+        body .medbeafgallery-carousel-item.active::after,
+        html body .medbeafgallery-carousel-item.active::after { background: ' . esc_attr($primary_color) . ' !important; }
+
+        body .medbeafgallery-load-more,
+        html body .medbeafgallery-load-more { background: ' . esc_attr($primary_color) . ' !important; }
+
+        body .medbeafgallery-slider-button,
+        html body .medbeafgallery-slider-button { background: ' . esc_attr($primary_color) . ' !important; }
+
+        body .medbeafgallery-control-btn.active,
+        html body .medbeafgallery-control-btn.active { background: ' . esc_attr($primary_color) . ' !important; }
+
+        body .medbeafgallery-carousel-item.active p,
+        body .medbeafgallery-carousel-item.active .medbeafgallery-category-name,
+        html body .medbeafgallery-carousel-item.active p,
+        html body .medbeafgallery-carousel-item.active .medbeafgallery-category-name { color: ' . esc_attr($primary_color) . ' !important; }
+
+        body .medbeafgallery-carousel-item:hover img,
+        body .medbeafgallery-carousel-item.active img,
+        html body .medbeafgallery-carousel-item:hover img,
+        html body .medbeafgallery-carousel-item.active img { border-color: ' . esc_attr($primary_color) . ' !important; }
+    </style>';
+}// Add fallback to footer with high priority
+add_action('wp_footer', 'medbeafgallery_fallback_custom_css', 999);
+
+/**
+ * Alternative approach: Create dynamic CSS file for themes that don't support inline styles
+ */
+function medbeafgallery_create_dynamic_css() {
+    $settings = get_option('medbeafgallery_settings', array());
+    $primary_color = !empty($settings['gallery_primary_color']) ? sanitize_text_field($settings['gallery_primary_color']) : '#3b82f6';
+
+    // Create a hash of the current color to detect changes
+    $color_hash = md5($primary_color);
+    $stored_hash = get_option('medbeafgallery_color_hash', '');
+
+    // Only regenerate if color changed
+    if ($color_hash !== $stored_hash) {
+        $upload_dir = wp_upload_dir();
+        $css_dir = $upload_dir['basedir'] . '/medical-before-after-gallery/';
+        $css_file = $css_dir . 'custom-colors.css';
+
+        // Create directory if it doesn't exist
+        if (!file_exists($css_dir)) {
+            wp_mkdir_p($css_dir);
+        }
+
+        // Generate CSS content
+        $css_content = "/* Medical Before After Gallery Custom Colors - Generated " . date('Y-m-d H:i:s') . " */
+body .medbeafgallery-nav-btn:hover { color: {$primary_color} !important; }
+body .medbeafgallery-carousel-item.active::after { background: {$primary_color} !important; }
+body .medbeafgallery-load-more { background: {$primary_color} !important; }
+body .medbeafgallery-slider-button { background: {$primary_color} !important; }
+body .medbeafgallery-control-btn.active { background: {$primary_color} !important; }
+body .medbeafgallery-carousel-item.active p,
+body .medbeafgallery-carousel-item.active .medbeafgallery-category-name { color: {$primary_color} !important; }
+body .medbeafgallery-carousel-item:hover img,
+body .medbeafgallery-carousel-item.active img { border-color: {$primary_color} !important; }";
+
+        // Write CSS file
+        if (file_put_contents($css_file, $css_content) !== false) {
+            update_option('medbeafgallery_color_hash', $color_hash);
+            update_option('medbeafgallery_dynamic_css_url', $upload_dir['baseurl'] . '/medical-before-after-gallery/custom-colors.css');
+        }
+    }
+}
+
+/**
+ * Enqueue dynamic CSS file if it exists
+ */
+function medbeafgallery_enqueue_dynamic_css() {
+    $css_url = get_option('medbeafgallery_dynamic_css_url', '');
+    if ($css_url && filter_var($css_url, FILTER_VALIDATE_URL)) {
+        wp_enqueue_style('medbeafgallery-dynamic-css', $css_url, array('medbeafgallery-css'), MEDBEAFGALLERY_VERSION);
+    }
+}
+
+// Create dynamic CSS on settings save
+add_action('init', 'medbeafgallery_create_dynamic_css');
+add_action('wp_enqueue_scripts', 'medbeafgallery_enqueue_dynamic_css', 20);
 
 /**
  * Error Handler for Medical Before After Gallery
