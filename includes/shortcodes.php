@@ -179,7 +179,8 @@ function medbeafgallery_shortcode($atts) {
                     </div>
                 </div>
 
-                <!-- Case Details Panel -->
+                <!-- Case Details Panel (Pro feature — hidden unless Pro add-on is active) -->
+                <?php if ( apply_filters( 'medbeafgallery_show_details_panel', false ) ) : ?>
                 <div class="medbeafgallery-case-details">
                     <div class="medbeafgallery-case-tabs">
                         <button class="medbeafgallery-tab active" data-tab="description"><?php esc_html_e('Description', 'medical-before-after-gallery'); ?></button>
@@ -235,6 +236,7 @@ function medbeafgallery_shortcode($atts) {
                         </div>
                     </div>
                 </div>
+                <?php endif; ?>
             </div>
 
             <!-- Modal Navigation -->
