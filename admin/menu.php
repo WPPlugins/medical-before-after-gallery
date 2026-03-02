@@ -66,16 +66,17 @@ function medbeafgallery_admin_menu() {
         );
     }
 
-    // Removed Settings menu item
-    // Add Pro Features page
-    add_submenu_page(
-        'medbeafgallery-gallery',
-        esc_html__('Pro Features', 'medical-before-after-gallery'),
-        esc_html__('Pro Features', 'medical-before-after-gallery'),
-        'manage_options',
-        'medbeafgallery-gallery-pro-features',
-        'medbeafgallery_pro_features_page'
-    );
+    // Add Pro Features page only if Pro is NOT active
+    if (!apply_filters('medbeafgallery_has_valid_pro_license', false)) {
+        add_submenu_page(
+            'medbeafgallery-gallery',
+            esc_html__('Pro Features', 'medical-before-after-gallery'),
+            esc_html__('Pro Features', 'medical-before-after-gallery'),
+            'manage_options',
+            'medbeafgallery-gallery-pro-features',
+            'medbeafgallery_pro_features_page'
+        );
+    }
 }
 
 /**
@@ -129,9 +130,99 @@ remove_action('admin_menu', 'medbeafgallery_admin_menu');
  * Pro Features page content
  */
 function medbeafgallery_pro_features_page() {
+    // Add inline styles to ensure immediate styling (backup for caching issues)
     ?>
+    <style>
+        .wrap.medbeafgallery-pro-features {
+            background: #f1f1f1 !important;
+            margin: 0 0 0 -20px !important;
+            padding: 0 !important;
+            max-width: none !important;
+        }
+        .wrap.medbeafgallery-pro-features > h1 {
+            background: #fff !important;
+            margin: 0 0 30px 0 !important;
+            padding: 20px 30px !important;
+            border-bottom: 1px solid #ddd !important;
+        }
+        .medbeafgallery-offer-banner {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+            color: white !important;
+            padding: 50px 30px !important;
+            text-align: center !important;
+            margin: 0 0 30px 0 !important;
+        }
+        .pricing-box {
+            max-width: 800px !important;
+            margin: 0 auto !important;
+            background: white !important;
+            padding: 40px !important;
+            border-radius: 15px !important;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3) !important;
+        }
+        .price-tag .amount {
+            font-size: 80px !important;
+            font-weight: 900 !important;
+            color: #667eea !important;
+        }
+        .trust-badges, .roi-section, .medbeafgallery-features-comparison,
+        .medbeafgallery-pro-highlights, .testimonials-section, .faq-section {
+            background: white !important;
+            padding: 40px 30px !important;
+            margin-bottom: 40px !important;
+        }
+        .medbeafgallery-pro-hero, .medbeafgallery-cta-section {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+            color: white !important;
+            padding: 60px 30px !important;
+        }
+    </style>
     <div class="wrap medbeafgallery-pro-features">
         <h1><?php esc_html_e('Medical Before After Gallery - Pro Features', 'medical-before-after-gallery'); ?></h1>
+
+        <!-- Special Offer Banner -->
+        <div class="medbeafgallery-offer-banner">
+            <div class="offer-badge">
+                <span class="dashicons dashicons-tag"></span>
+                <?php esc_html_e('LIMITED TIME OFFER', 'medical-before-after-gallery'); ?>
+            </div>
+            <h2><?php esc_html_e('Upgrade to Pro Today - One-Time Payment', 'medical-before-after-gallery'); ?></h2>
+            <div class="pricing-box">
+                <div class="price-tag">
+                    <span class="currency">$</span>
+                    <span class="amount">10</span>
+                    <span class="period"><?php esc_html_e('one-time', 'medical-before-after-gallery'); ?></span>
+                </div>
+                <div class="value-props">
+                    <p class="value-highlight">
+                        <span class="dashicons dashicons-yes-alt"></span>
+                        <?php esc_html_e('Less than a cup of coffee!', 'medical-before-after-gallery'); ?>
+                    </p>
+                    <p class="value-highlight">
+                        <span class="dashicons dashicons-yes-alt"></span>
+                        <?php esc_html_e('No recurring fees - Pay once, use forever', 'medical-before-after-gallery'); ?>
+                    </p>
+                    <p class="value-highlight">
+                        <span class="dashicons dashicons-yes-alt"></span>
+                        <?php esc_html_e('Lifetime updates & support', 'medical-before-after-gallery'); ?>
+                    </p>
+                    <p class="value-highlight">
+                        <span class="dashicons dashicons-yes-alt"></span>
+                        <?php esc_html_e('30-day money-back guarantee', 'medical-before-after-gallery'); ?>
+                    </p>
+                </div>
+                <div class="cta-primary">
+                    <a href="https://medicalbeforeaftergallery.com/" target="_blank" class="button button-primary button-hero upgrade-now-btn">
+                        <span class="dashicons dashicons-cart"></span>
+                        <?php esc_html_e('Upgrade Now - Just $10', 'medical-before-after-gallery'); ?>
+                    </a>
+                    <p class="guarantee-text">
+                        <span class="dashicons dashicons-shield-alt"></span>
+                        <?php esc_html_e('100% Risk-Free - 30-Day Money-Back Guarantee', 'medical-before-after-gallery'); ?>
+                    </p>
+                </div>
+            </div>
+        </div>
 
         <div class="medbeafgallery-pro-hero">
             <div class="hero-content">
@@ -145,15 +236,63 @@ function medbeafgallery_pro_features_page() {
                     </a>
                     <a href="https://medicalbeforeaftergallery.com/" target="_blank" class="button button-primary button-large get-pro-btn">
                         <span class="dashicons dashicons-star-filled"></span>
-                        <?php esc_html_e('Get Pro Version', 'medical-before-after-gallery'); ?>
+                        <?php esc_html_e('Get Pro Version - $10', 'medical-before-after-gallery'); ?>
                     </a>
                 </div>
             </div>
         </div>
 
+        <!-- Trust Badges -->
+        <div class="trust-badges">
+            <div class="trust-badge">
+                <span class="dashicons dashicons-groups"></span>
+                <strong>500+</strong>
+                <?php esc_html_e('Medical Professionals', 'medical-before-after-gallery'); ?>
+            </div>
+            <div class="trust-badge">
+                <span class="dashicons dashicons-star-filled"></span>
+                <strong>5-Star</strong>
+                <?php esc_html_e('Rated Plugin', 'medical-before-after-gallery'); ?>
+            </div>
+            <div class="trust-badge">
+                <span class="dashicons dashicons-shield"></span>
+                <strong>30-Day</strong>
+                <?php esc_html_e('Money-Back Guarantee', 'medical-before-after-gallery'); ?>
+            </div>
+            <div class="trust-badge">
+                <span class="dashicons dashicons-update"></span>
+                <strong>Lifetime</strong>
+                <?php esc_html_e('Updates Included', 'medical-before-after-gallery'); ?>
+            </div>
+        </div>
+
+        <!-- ROI Calculator Section -->
+        <div class="roi-section">
+            <h3><?php esc_html_e('See Your Return on Investment', 'medical-before-after-gallery'); ?></h3>
+            <div class="roi-calculator">
+                <div class="roi-item">
+                    <div class="roi-number">$10</div>
+                    <div class="roi-label"><?php esc_html_e('One-Time Investment', 'medical-before-after-gallery'); ?></div>
+                </div>
+                <div class="roi-arrow">→</div>
+                <div class="roi-item">
+                    <div class="roi-number">1</div>
+                    <div class="roi-label"><?php esc_html_e('New Patient', 'medical-before-after-gallery'); ?></div>
+                </div>
+                <div class="roi-arrow">→</div>
+                <div class="roi-item">
+                    <div class="roi-number">∞</div>
+                    <div class="roi-label"><?php esc_html_e('Unlimited ROI', 'medical-before-after-gallery'); ?></div>
+                </div>
+            </div>
+            <p class="roi-description">
+                <?php esc_html_e('Just one new patient from your improved gallery pays for itself hundreds of times over. Showcase your work professionally and attract more clients!', 'medical-before-after-gallery'); ?>
+            </p>
+        </div>
+
         <div class="medbeafgallery-features-comparison">
             <h3><?php esc_html_e('Free vs Pro Features', 'medical-before-after-gallery'); ?></h3>
-            <p class="subtitle"><?php esc_html_e('Choose the version that works best for your practice', 'medical-before-after-gallery'); ?></p>
+            <p class="subtitle"><?php esc_html_e('See what you\'re missing with the free version', 'medical-before-after-gallery'); ?></p>
 
             <table class="wp-list-table widefat fixed striped">
                 <thead>
@@ -164,6 +303,16 @@ function medbeafgallery_pro_features_page() {
                     </tr>
                 </thead>
                 <tbody>
+                    <tr>
+                        <td><?php esc_html_e('Before-After Cases', 'medical-before-after-gallery'); ?></td>
+                        <td><?php esc_html_e('Up to 12', 'medical-before-after-gallery'); ?></td>
+                        <td><strong><?php esc_html_e('Unlimited', 'medical-before-after-gallery'); ?></strong></td>
+                    </tr>
+                    <tr>
+                        <td><?php esc_html_e('Categories', 'medical-before-after-gallery'); ?></td>
+                        <td><?php esc_html_e('Up to 4', 'medical-before-after-gallery'); ?></td>
+                        <td><strong><?php esc_html_e('Unlimited', 'medical-before-after-gallery'); ?></strong></td>
+                    </tr>
                     <tr>
                         <td><?php esc_html_e('Basic Before-After Gallery', 'medical-before-after-gallery'); ?></td>
                         <td><span class="dashicons dashicons-yes-alt feature-included"></span></td>
@@ -293,18 +442,98 @@ function medbeafgallery_pro_features_page() {
         </div>
 
         <div class="medbeafgallery-cta-section">
-            <h3><?php esc_html_e('Ready to Upgrade?', 'medical-before-after-gallery'); ?></h3>
-            <p><?php esc_html_e('Join hundreds of medical professionals who trust our plugin to showcase their work.', 'medical-before-after-gallery'); ?></p>
+            <div class="cta-content">
+                <span class="cta-badge">
+                    <span class="dashicons dashicons-awards"></span>
+                    <?php esc_html_e('BEST VALUE', 'medical-before-after-gallery'); ?>
+                </span>
+                <h3><?php esc_html_e('Ready to Upgrade? Get Started for Just $10', 'medical-before-after-gallery'); ?></h3>
+                <p class="cta-tagline"><?php esc_html_e('Join hundreds of medical professionals who trust our plugin to showcase their work professionally.', 'medical-before-after-gallery'); ?></p>
+                
+                <div class="cta-features-mini">
+                    <div class="mini-feature">
+                        <span class="dashicons dashicons-yes-alt"></span>
+                        <?php esc_html_e('Unlimited Cases & Categories', 'medical-before-after-gallery'); ?>
+                    </div>
+                    <div class="mini-feature">
+                        <span class="dashicons dashicons-yes-alt"></span>
+                        <?php esc_html_e('Advanced Filtering & Watermarking', 'medical-before-after-gallery'); ?>
+                    </div>
+                    <div class="mini-feature">
+                        <span class="dashicons dashicons-yes-alt"></span>
+                        <?php esc_html_e('Priority Support & Updates', 'medical-before-after-gallery'); ?>
+                    </div>
+                    <div class="mini-feature">
+                        <span class="dashicons dashicons-yes-alt"></span>
+                        <?php esc_html_e('30-Day Money-Back Guarantee', 'medical-before-after-gallery'); ?>
+                    </div>
+                </div>
 
-            <div class="cta-buttons">
-                <a href="https://demo.medicalbeforeaftergallery.com/" target="_blank" class="button button-secondary button-hero demo-btn">
-                    <span class="dashicons dashicons-visibility"></span>
-                    <?php esc_html_e('View Live Demo', 'medical-before-after-gallery'); ?>
-                </a>
-                <a href="https://medicalbeforeaftergallery.com/" target="_blank" class="button button-primary button-hero get-pro-btn">
-                    <span class="dashicons dashicons-star-filled"></span>
-                    <?php esc_html_e('Get Pro Version', 'medical-before-after-gallery'); ?>
-                </a>
+                <div class="cta-buttons">
+                    <a href="https://medicalbeforeaftergallery.com/" target="_blank" class="button button-primary button-hero get-pro-btn pulse-animation">
+                        <span class="dashicons dashicons-cart"></span>
+                        <?php esc_html_e('Upgrade to Pro - Only $10', 'medical-before-after-gallery'); ?>
+                    </a>
+                    <a href="https://demo.medicalbeforeaftergallery.com/" target="_blank" class="button button-secondary button-hero demo-btn">
+                        <span class="dashicons dashicons-visibility"></span>
+                        <?php esc_html_e('View Live Demo', 'medical-before-after-gallery'); ?>
+                    </a>
+                </div>
+                
+                <div class="cta-guarantee">
+                    <div class="guarantee-badge">
+                        <span class="dashicons dashicons-shield-alt"></span>
+                    </div>
+                    <div class="guarantee-content">
+                        <strong><?php esc_html_e('Risk-Free Guarantee', 'medical-before-after-gallery'); ?></strong>
+                        <p><?php esc_html_e('Try it for 30 days. If you\'re not completely satisfied, get a full refund. No questions asked.', 'medical-before-after-gallery'); ?></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Testimonial Section -->
+        <div class="testimonials-section">
+            <h3><?php esc_html_e('What Medical Professionals Are Saying', 'medical-before-after-gallery'); ?></h3>
+            <div class="testimonials-grid">
+                <div class="testimonial-card">
+                    <div class="stars">★★★★★</div>
+                    <p class="testimonial-text"><?php esc_html_e('"Best $10 I\'ve spent on my practice website. The before-after galleries look incredibly professional and have helped convert more inquiries into actual patients."', 'medical-before-after-gallery'); ?></p>
+                    <p class="testimonial-author"><?php esc_html_e('- Dr. Sarah M., Cosmetic Surgeon', 'medical-before-after-gallery'); ?></p>
+                </div>
+                <div class="testimonial-card">
+                    <div class="stars">★★★★★</div>
+                    <p class="testimonial-text"><?php esc_html_e('"For just $10, the unlimited cases and watermarking features alone are worth it. Setup was easy and the support team is fantastic."', 'medical-before-after-gallery'); ?></p>
+                    <p class="testimonial-author"><?php esc_html_e('- Dr. James L., Dental Practice', 'medical-before-after-gallery'); ?></p>
+                </div>
+                <div class="testimonial-card">
+                    <div class="stars">★★★★★</div>
+                    <p class="testimonial-text"><?php esc_html_e('"The ROI on this plugin is incredible. Paid for itself with one consultation. The filtering options help patients find exactly what they\'re looking for."', 'medical-before-after-gallery'); ?></p>
+                    <p class="testimonial-author"><?php esc_html_e('- Dr. Maria K., Dermatologist', 'medical-before-after-gallery'); ?></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- FAQ Section -->
+        <div class="faq-section">
+            <h3><?php esc_html_e('Frequently Asked Questions', 'medical-before-after-gallery'); ?></h3>
+            <div class="faq-grid">
+                <div class="faq-item">
+                    <h4><?php esc_html_e('Is it really just $10 one-time?', 'medical-before-after-gallery'); ?></h4>
+                    <p><?php esc_html_e('Yes! Pay once and use it forever. No hidden fees, no subscriptions. You\'ll get lifetime updates and support.', 'medical-before-after-gallery'); ?></p>
+                </div>
+                <div class="faq-item">
+                    <h4><?php esc_html_e('What if I\'m not satisfied?', 'medical-before-after-gallery'); ?></h4>
+                    <p><?php esc_html_e('We offer a 30-day money-back guarantee. If you\'re not happy, we\'ll refund you in full, no questions asked.', 'medical-before-after-gallery'); ?></p>
+                </div>
+                <div class="faq-item">
+                    <h4><?php esc_html_e('Will it work with my theme?', 'medical-before-after-gallery'); ?></h4>
+                    <p><?php esc_html_e('Yes! Our plugin works with all WordPress themes. If you have any issues, our support team will help you get it working perfectly.', 'medical-before-after-gallery'); ?></p>
+                </div>
+                <div class="faq-item">
+                    <h4><?php esc_html_e('How do I upgrade from free to pro?', 'medical-before-after-gallery'); ?></h4>
+                    <p><?php esc_html_e('Simply purchase the Pro version, install it, and all your existing cases and settings will be preserved. It\'s a seamless upgrade.', 'medical-before-after-gallery'); ?></p>
+                </div>
             </div>
         </div>
     </div>

@@ -42,7 +42,7 @@ function medbeafgallery_get_case_limit_notice() {
     if ($total_cases >= $max_cases) {
         return sprintf(
             /* translators: %d: maximum number of cases allowed */
-            __('You have reached the maximum limit of %d cases. Upgrade to add more cases.', 'medical-before-after-gallery'),
+            __('You have reached the maximum limit of %d cases. Please upgrade to the Pro version to add unlimited cases.', 'medical-before-after-gallery'),
             $max_cases
         );
     }
@@ -52,6 +52,75 @@ function medbeafgallery_get_case_limit_notice() {
         __('Cases: %1$d/%2$d', 'medical-before-after-gallery'),
         $total_cases,
         $max_cases
+    );
+}
+
+/**
+ * Check if user has reached category limit
+ */
+function medbeafgallery_check_category_limit() {
+    $max_categories = medbeafgallery_get_max_categories();
+
+    if ($max_categories === -1) {
+        return true; // Unlimited
+    }
+
+    // Count categories excluding the special 'All' category
+    $all_category_id = get_option('medbeafgallery_all_category_id');
+    $args = array(
+        'taxonomy'   => 'medbeafgallery_category',
+        'hide_empty' => false,
+    );
+    if ($all_category_id) {
+        $args['exclude'] = array($all_category_id);
+    }
+    $categories = get_terms($args);
+    $total_categories = is_wp_error($categories) ? 0 : count($categories);
+
+    return $total_categories < $max_categories;
+}
+
+/**
+ * Get current category count (excluding 'All')
+ */
+function medbeafgallery_get_category_count() {
+    $all_category_id = get_option('medbeafgallery_all_category_id');
+    $args = array(
+        'taxonomy'   => 'medbeafgallery_category',
+        'hide_empty' => false,
+    );
+    if ($all_category_id) {
+        $args['exclude'] = array($all_category_id);
+    }
+    $categories = get_terms($args);
+    return is_wp_error($categories) ? 0 : count($categories);
+}
+
+/**
+ * Get category limit notice
+ */
+function medbeafgallery_get_category_limit_notice() {
+    $max_categories = medbeafgallery_get_max_categories();
+
+    if ($max_categories === -1) {
+        return '';
+    }
+
+    $total_categories = medbeafgallery_get_category_count();
+
+    if ($total_categories >= $max_categories) {
+        return sprintf(
+            /* translators: %d: maximum number of categories allowed */
+            __('You have reached the maximum limit of %d categories. Please upgrade to the Pro version to add unlimited categories.', 'medical-before-after-gallery'),
+            $max_categories
+        );
+    }
+
+    return sprintf(
+        /* translators: %1$d: current number of categories, %2$d: maximum number of categories allowed */
+        __('Categories: %1$d/%2$d', 'medical-before-after-gallery'),
+        $total_categories,
+        $max_categories
     );
 }
 
@@ -81,10 +150,10 @@ function medbeafgallery_add_all_category($categories) {
  * @return array Categories array with image URLs
  */
 function medbeafgallery_get_categories_with_images() {
-    // Get the terms with count information
+    // Get the terms with count information — exclude categories with no published posts
     $categories = get_terms(array(
-        'taxonomy' => 'medbeafgallery_category', // make sure this is your actual taxonomy
-        'hide_empty' => false, // we'll filter empty ones in the render function
+        'taxonomy'   => 'medbeafgallery_category',
+        'hide_empty' => true,
     ));
 
     if (is_wp_error($categories) || empty($categories)) {
@@ -306,8 +375,8 @@ function medbeafgallery_check_image_libraries() {
  * @return string The image URL to display
  */
 function medbeafgallery_get_display_image_url($attachment_id, $size = 'full') {
-    // Always return the original image URL
-    return wp_get_attachment_image_url($attachment_id, $size);
+    // Allow Pro add-on to substitute watermarked URL
+    return apply_filters('medbeafgallery_display_image_url', wp_get_attachment_image_url($attachment_id, $size), $attachment_id, $size);
 }
 
 /**
@@ -470,12 +539,13 @@ function medbeafgallery_output_custom_colors() {
 
         /* Filter Tags */
         .medbeafgallery-filter-tag {
-            background: var(--medbeafgallery-primary) !important;
+            background: var(--medbeafgallery-primary-10) !important;
+            color: var(--medbeafgallery-primary-solid) !important;
+            border-color: var(--medbeafgallery-primary-20) !important;
         }
 
         .medbeafgallery-filter-tag:hover {
-            background: var(--medbeafgallery-primary) !important;
-            filter: brightness(0.9);
+            background: var(--medbeafgallery-primary-20) !important;
         }
 
         /* Focus States */
@@ -581,7 +651,6 @@ function medbeafgallery_output_custom_colors() {
         .medbeafgallery-slider-button,
         .medbeafgallery-modal-nav .medbeafgallery-cta-button,
         .medbeafgallery-accept-warning-btn,
-        .medbeafgallery-filter-tag,
         .medbeafgallery-apply-filters-btn,
         .medbeafgallery-reset-filters-btn,
         .medbeafgallery-clear-filters {

@@ -248,6 +248,11 @@
             $(this).find('.medbeafgallery-image-preview').attr('id', function() {
                 return $(this).attr('id').replace(/\d+$/, index);
             });
+
+            // Update name attributes so indices stay sequential
+            $(this).find('.medbeafgallery-before-id').attr('name', 'medbeafgallery_pairs[' + index + '][before_image]');
+            $(this).find('.medbeafgallery-after-id').attr('name', 'medbeafgallery_pairs[' + index + '][after_image]');
+            $(this).find('.medbeafgallery-image-description input').attr('name', 'medbeafgallery_pairs[' + index + '][description]');
         });
     }
 

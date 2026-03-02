@@ -3,7 +3,7 @@
  * Plugin Name: Medical Before After Gallery
  * Plugin URI: https://medicalbeforeaftergallery.com/
  * Description: Professional before-after image gallery plugin with filtering and categories for healthcare professionals. Free version with core features.
- * Version: 1.3.1
+ * Version: 1.3.2
  * Author: Medical Before After Gallery
  * Text Domain: medical-before-after-gallery
  * Domain Path: /languages
@@ -14,7 +14,7 @@
  * Requires PHP: 7.4
  *
  * @package Medical_Before_After_Gallery
- * @version 1.3.1
+ * @version 1.3.2
  * @author Medical Before After Gallery
  * @copyright Copyright (c) 2024, Medical Before After Gallery
  */
@@ -150,10 +150,23 @@ function medbeafgallery_is_premium_active() {
 }
 
 /**
- * Get maximum allowed cases (unlimited for free version)
+ * Get maximum allowed cases (12 for free version, unlimited for pro)
  */
 function medbeafgallery_get_max_cases() {
-    return -1; // unlimited
+    if (apply_filters('medbeafgallery_has_valid_pro_license', false)) {
+        return -1; // Unlimited
+    }
+    return 12;
+}
+
+/**
+ * Get maximum allowed categories (4 for free version, unlimited for pro, excludes 'All')
+ */
+function medbeafgallery_get_max_categories() {
+    if (apply_filters('medbeafgallery_has_valid_pro_license', false)) {
+        return -1; // Unlimited
+    }
+    return 4;
 }
 
 /**
@@ -170,7 +183,7 @@ function medbeafgallery_advanced_filters_enabled() {
 
 
 // Define plugin constants
-define('MEDBEAFGALLERY_VERSION', '1.3.1');
+define('MEDBEAFGALLERY_VERSION', '1.3.4');
 define('MEDBEAFGALLERY_DB_VERSION', '1.0.0');
 define('MEDBEAFGALLERY_PATH', plugin_dir_path(__FILE__));
 define('MEDBEAFGALLERY_URL', plugin_dir_url(__FILE__));
@@ -212,8 +225,12 @@ function medbeafgallery_enqueue_scripts() {
         wp_register_style('medbeafgallery-css', MEDBEAFGALLERY_URL . 'assets/css/gallery.css', array(), MEDBEAFGALLERY_VERSION);
         wp_enqueue_style('medbeafgallery-css');
 
+        // Register and enqueue Cocoen before-after slider
+        wp_register_script('cocoen-js', MEDBEAFGALLERY_URL . 'assets/vendor/cocoen/cocoen.min.js', array(), '3.2.0', true);
+        wp_enqueue_script('cocoen-js');
+
         // Register and enqueue JavaScript
-        wp_register_script('medbeafgallery-js', MEDBEAFGALLERY_URL . 'assets/js/gallery.js', array('jquery'), MEDBEAFGALLERY_VERSION, true);
+        wp_register_script('medbeafgallery-js', MEDBEAFGALLERY_URL . 'assets/js/gallery.js', array('jquery', 'cocoen-js'), MEDBEAFGALLERY_VERSION, true);
 
         // Create localization data with enhanced security
         $gallery_data = array(
@@ -436,3 +453,327 @@ if (is_admin()) {
 
 // Call this on plugin activation
 register_activation_hook(__FILE__, 'medbeafgallery_create_default_categories');
+
+/**
+ * =========================================================================
+ * FREE VERSION LIMITS ENFORCEMENT
+ * =========================================================================
+ */
+
+/**
+ * Redirect away from "Add New Case" page if case limit is reached
+ */
+function medbeafgallery_enforce_case_limit_redirect() {
+    global $pagenow;
+
+    if ($pagenow !== 'post-new.php') {
+        return;
+    }
+
+    if (!isset($_GET['post_type']) || $_GET['post_type'] !== 'medbeafgallery_case') {
+        return;
+    }
+
+    if (!function_exists('medbeafgallery_check_case_limit')) {
+        return;
+    }
+
+    if (!medbeafgallery_check_case_limit()) {
+        // Set a transient to show the notice after redirect
+        set_transient('medbeafgallery_case_limit_notice', true, 30);
+        wp_safe_redirect(admin_url('edit.php?post_type=medbeafgallery_case'));
+        exit;
+    }
+}
+add_action('admin_init', 'medbeafgallery_enforce_case_limit_redirect');
+
+/**
+ * Prevent saving new cases when limit is reached (belt and suspenders)
+ */
+function medbeafgallery_enforce_case_limit_on_save($post_id, $post, $update) {
+    // Only check for new posts, not updates
+    if ($update) {
+        return;
+    }
+
+    if ($post->post_type !== 'medbeafgallery_case') {
+        return;
+    }
+
+    // Allow auto-drafts to be created but prevent publishing
+    if ($post->post_status === 'auto-draft') {
+        return;
+    }
+
+    if (!function_exists('medbeafgallery_get_max_cases')) {
+        return;
+    }
+
+    $max_cases = medbeafgallery_get_max_cases();
+    if ($max_cases === -1) {
+        return;
+    }
+
+    $current_cases = wp_count_posts('medbeafgallery_case');
+    // Subtract 1 because the current post being saved is already counted
+    $total_cases = $current_cases->publish + $current_cases->draft + $current_cases->private;
+
+    if ($total_cases > $max_cases) {
+        // Trash the post that was just created over the limit
+        wp_trash_post($post_id);
+        set_transient('medbeafgallery_case_limit_notice', true, 30);
+        wp_safe_redirect(admin_url('edit.php?post_type=medbeafgallery_case'));
+        exit;
+    }
+}
+add_action('wp_insert_post', 'medbeafgallery_enforce_case_limit_on_save', 10, 3);
+
+/**
+ * Prevent creating new categories when limit is reached
+ */
+function medbeafgallery_enforce_category_limit_on_create($term, $taxonomy) {
+    if ($taxonomy !== 'medbeafgallery_category') {
+        return $term;
+    }
+
+    if (!function_exists('medbeafgallery_check_category_limit')) {
+        return $term;
+    }
+
+    if (!medbeafgallery_check_category_limit()) {
+        $max_categories = medbeafgallery_get_max_categories();
+        return new WP_Error(
+            'medbeafgallery_category_limit',
+            sprintf(
+                /* translators: %d: maximum number of categories allowed */
+                __('You have reached the maximum limit of %d categories in the free version. Please upgrade to the Pro version to add unlimited categories.', 'medical-before-after-gallery'),
+                $max_categories
+            )
+        );
+    }
+
+    return $term;
+}
+add_filter('pre_insert_term', 'medbeafgallery_enforce_category_limit_on_create', 10, 2);
+
+/**
+ * Display admin notices for case and category limits
+ */
+function medbeafgallery_display_limit_notices() {
+    global $pagenow, $current_screen;
+
+    if (!current_user_can('manage_options')) {
+        return;
+    }
+
+    $pro_url = 'https://medicalbeforeaftergallery.com/';
+    $pro_link = '<a href="' . esc_url($pro_url) . '" target="_blank" style="font-weight:bold;">' . esc_html__('Upgrade to Pro', 'medical-before-after-gallery') . '</a>';
+
+    // Show case limit redirect notice
+    if (get_transient('medbeafgallery_case_limit_notice')) {
+        delete_transient('medbeafgallery_case_limit_notice');
+        $max_cases = medbeafgallery_get_max_cases();
+        ?>
+        <div class="notice notice-warning is-dismissible">
+            <p>
+                <strong><?php esc_html_e('Medical Before After Gallery', 'medical-before-after-gallery'); ?>:</strong>
+                <?php
+                printf(
+                    /* translators: %1$d: maximum cases, %2$s: upgrade link */
+                    esc_html__('You have reached the maximum limit of %1$d cases in the free version. %2$s to add unlimited cases.', 'medical-before-after-gallery'),
+                    $max_cases,
+                    $pro_link // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Already escaped above
+                );
+                ?>
+            </p>
+        </div>
+        <?php
+    }
+
+    // Show persistent warning on case listing page when near or at limit
+    if ($current_screen && $current_screen->post_type === 'medbeafgallery_case' && ($pagenow === 'edit.php' || $pagenow === 'post.php')) {
+        $max_cases = medbeafgallery_get_max_cases();
+        if ($max_cases !== -1) {
+            $current_cases = wp_count_posts('medbeafgallery_case');
+            $total_cases = $current_cases->publish + $current_cases->draft + $current_cases->private;
+
+            if ($total_cases >= $max_cases) {
+                ?>
+                <div class="notice notice-warning">
+                    <p>
+                        <strong><?php esc_html_e('Medical Before After Gallery', 'medical-before-after-gallery'); ?>:</strong>
+                        <?php
+                        printf(
+                            /* translators: %1$d: current cases, %2$d: maximum cases, %3$s: upgrade link */
+                            esc_html__('You are using %1$d of %2$d cases allowed in the free version. %3$s for unlimited cases, watermarking, advanced filters, and more.', 'medical-before-after-gallery'),
+                            $total_cases,
+                            $max_cases,
+                            $pro_link // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                        );
+                        ?>
+                    </p>
+                </div>
+                <?php
+            } elseif ($total_cases >= ($max_cases - 2)) {
+                // Show info notice when approaching limit (within 2)
+                ?>
+                <div class="notice notice-info is-dismissible">
+                    <p>
+                        <strong><?php esc_html_e('Medical Before After Gallery', 'medical-before-after-gallery'); ?>:</strong>
+                        <?php
+                        printf(
+                            /* translators: %1$d: current cases, %2$d: maximum cases, %3$s: upgrade link */
+                            esc_html__('You are using %1$d of %2$d cases allowed in the free version. %3$s for unlimited cases and more features.', 'medical-before-after-gallery'),
+                            $total_cases,
+                            $max_cases,
+                            $pro_link // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                        );
+                        ?>
+                    </p>
+                </div>
+                <?php
+            }
+        }
+    }
+
+    // Show persistent warning on category management pages when near or at limit
+    if ($current_screen && $current_screen->taxonomy === 'medbeafgallery_category') {
+        $max_categories = medbeafgallery_get_max_categories();
+        if ($max_categories !== -1) {
+            $total_categories = medbeafgallery_get_category_count();
+
+            if ($total_categories >= $max_categories) {
+                ?>
+                <div class="notice notice-warning">
+                    <p>
+                        <strong><?php esc_html_e('Medical Before After Gallery', 'medical-before-after-gallery'); ?>:</strong>
+                        <?php
+                        printf(
+                            /* translators: %1$d: current categories, %2$d: maximum categories, %3$s: upgrade link */
+                            esc_html__('You are using %1$d of %2$d categories allowed in the free version. %3$s for unlimited categories and more features.', 'medical-before-after-gallery'),
+                            $total_categories,
+                            $max_categories,
+                            $pro_link // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                        );
+                        ?>
+                    </p>
+                </div>
+                <?php
+            } elseif ($total_categories >= ($max_categories - 1)) {
+                ?>
+                <div class="notice notice-info is-dismissible">
+                    <p>
+                        <strong><?php esc_html_e('Medical Before After Gallery', 'medical-before-after-gallery'); ?>:</strong>
+                        <?php
+                        printf(
+                            /* translators: %1$d: current categories, %2$d: maximum categories, %3$s: upgrade link */
+                            esc_html__('You are using %1$d of %2$d categories allowed in the free version. %3$s for unlimited categories.', 'medical-before-after-gallery'),
+                            $total_categories,
+                            $max_categories,
+                            $pro_link // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                        );
+                        ?>
+                    </p>
+                </div>
+                <?php
+            }
+        }
+    }
+}
+add_action('admin_notices', 'medbeafgallery_display_limit_notices');
+
+/**
+ * Hide the "Add New" button on cases listing when limit is reached
+ */
+function medbeafgallery_hide_add_new_button_at_limit() {
+    global $current_screen;
+
+    if (!$current_screen || $current_screen->post_type !== 'medbeafgallery_case') {
+        return;
+    }
+
+    $max_cases = medbeafgallery_get_max_cases();
+    if ($max_cases === -1) {
+        return;
+    }
+
+    $current_cases = wp_count_posts('medbeafgallery_case');
+    $total_cases = $current_cases->publish + $current_cases->draft + $current_cases->private;
+
+    if ($total_cases >= $max_cases) {
+        ?>
+        <style>
+            .post-type-medbeafgallery_case .page-title-action,
+            .post-type-medbeafgallery_case #wp-admin-bar-new-medbeafgallery_case {
+                display: none !important;
+            }
+        </style>
+        <?php
+    }
+}
+add_action('admin_head', 'medbeafgallery_hide_add_new_button_at_limit');
+
+/**
+ * Hide the "Add New Category" form when limit is reached
+ */
+function medbeafgallery_hide_add_category_form_at_limit() {
+    global $current_screen;
+
+    if (!$current_screen || $current_screen->taxonomy !== 'medbeafgallery_category') {
+        return;
+    }
+
+    if (!function_exists('medbeafgallery_check_category_limit')) {
+        return;
+    }
+
+    if (!medbeafgallery_check_category_limit()) {
+        ?>
+        <style>
+            #col-left { display: none !important; }
+            #col-right { float: none !important; width: 100% !important; }
+        </style>
+        <?php
+    }
+}
+add_action('admin_head', 'medbeafgallery_hide_add_category_form_at_limit');
+
+/**
+ * Add limit info to the "Add New Case" submenu label
+ */
+function medbeafgallery_modify_submenu_labels() {
+    global $submenu;
+
+    if (!isset($submenu['medbeafgallery-gallery'])) {
+        return;
+    }
+
+    $max_cases = medbeafgallery_get_max_cases();
+    if ($max_cases === -1) {
+        return;
+    }
+
+    $current_cases = wp_count_posts('medbeafgallery_case');
+    $total_cases = $current_cases->publish + $current_cases->draft + $current_cases->private;
+
+    foreach ($submenu['medbeafgallery-gallery'] as &$item) {
+        // "Add New Case" menu item
+        if ($item[2] === 'post-new.php?post_type=medbeafgallery_case') {
+            $item[0] = sprintf(
+                /* translators: %1$d: current cases, %2$d: max cases */
+                __('Add New Case (%1$d/%2$d)', 'medical-before-after-gallery'),
+                $total_cases,
+                $max_cases
+            );
+
+            if ($total_cases >= $max_cases) {
+                $item[0] = '<span style="opacity:0.5;">' . esc_html(sprintf(
+                    __('Add New Case (%1$d/%2$d)', 'medical-before-after-gallery'),
+                    $total_cases,
+                    $max_cases
+                )) . '</span>';
+            }
+        }
+    }
+}
+add_action('admin_menu', 'medbeafgallery_modify_submenu_labels', 999);

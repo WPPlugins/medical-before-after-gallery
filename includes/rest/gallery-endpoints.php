@@ -144,9 +144,22 @@ class MedBeAfGalleryCaseQueryBuilder {
 
 /**
  * GET handler for gallery data (Improved version)
+ *
+ * IMPORTANT: This endpoint enforces a hard case limit for the free version.
+ * The limit is applied directly at the data layer, independent of any
+ * admin-side limit functions, to prevent bypass through code modification.
  */
 function medbeafgallery_rest_get_gallery_data($request) {
     try {
+        // ── Hard-coded free-version ceiling ──
+        // This value is intentionally NOT derived from medbeafgallery_get_max_cases()
+        // so that editing that function cannot lift the REST output cap.
+        $free_hard_limit = 12;
+
+        // If a valid Pro license is active the ceiling is removed.
+        $has_pro = apply_filters('medbeafgallery_has_valid_pro_license', false);
+        $effective_limit = $has_pro ? 0 : $free_hard_limit; // 0 = unlimited
+
         // Get query parameters
         $category = $request->get_param('category');
         $per_page = $request->get_param('per_page') ? intval($request->get_param('per_page')) : -1;
@@ -155,6 +168,11 @@ function medbeafgallery_rest_get_gallery_data($request) {
         $gender = $request->get_param('gender');
         $age_group = $request->get_param('age_group');
         $procedure = $request->get_param('procedure');
+
+        // If per_page is unlimited (-1) and a limit is active, cap it
+        if ($effective_limit > 0 && ($per_page === -1 || $per_page > $effective_limit)) {
+            $per_page = $effective_limit;
+        }
 
         // Build query using the query builder
         $builder = new MedBeAfGalleryCaseQueryBuilder();
@@ -175,16 +193,33 @@ function medbeafgallery_rest_get_gallery_data($request) {
             while ($query->have_posts()) {
                 $query->the_post();
                 $cases[] = medbeafgallery_format_case_data(get_the_ID());
+
+                // Double-guard: stop collecting once we hit the hard limit
+                if ($effective_limit > 0 && count($cases) >= $effective_limit) {
+                    break;
+                }
             }
             wp_reset_postdata();
         }
 
-        // Include pagination info if needed
-        return array(
-            'cases' => $cases,
-            'total' => $query->found_posts,
+        // Total cases that actually exist in the DB (for "upgrade" messaging)
+        $total_in_db = intval($query->found_posts);
+
+        $response = array(
+            'cases'       => $cases,
+            'total'       => count($cases),
             'total_pages' => $query->max_num_pages,
         );
+
+        // If more cases exist than the limit, tell the front-end so it can
+        // display an upgrade prompt instead of a "next page" button.
+        if ($effective_limit > 0 && $total_in_db > $effective_limit) {
+            $response['is_limited']  = true;
+            $response['limit']       = $effective_limit;
+            $response['total_in_db'] = $total_in_db;
+        }
+
+        return $response;
 
     } catch (Exception $e) {
         MedBeAfGalleryErrorHandler::handleException($e, 'rest-api');

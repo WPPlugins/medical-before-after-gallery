@@ -56,6 +56,27 @@ function medbeafgallery_admin_page() {
     <div class="wrap medbeafgallery-admin-wrap">
         <h1><?php esc_html_e('Medical Before After Gallery Dashboard', 'medical-before-after-gallery'); ?></h1>
 
+        <?php if ( ! apply_filters( 'medbeafgallery_has_valid_pro_license', false ) ) : ?>
+        <!-- Small CTA Banner -->
+        <div class="medbeafgallery-header-cta">
+            <div class="header-cta-content">
+                <div class="header-cta-icon">
+                    <span class="dashicons dashicons-star-filled"></span>
+                </div>
+                <div class="header-cta-text">
+                    <strong><?php esc_html_e('Upgrade to Pro for just $10', 'medical-before-after-gallery'); ?></strong>
+                    <span><?php esc_html_e('One-time payment • Lifetime access • Unlimited cases', 'medical-before-after-gallery'); ?></span>
+                </div>
+                <div class="header-cta-button">
+                    <a href="https://medicalbeforeaftergallery.com/" target="_blank" class="button button-primary">
+                        <span class="dashicons dashicons-cart"></span>
+                        <?php esc_html_e('Get Pro - $10', 'medical-before-after-gallery'); ?>
+                    </a>
+                </div>
+            </div>
+        </div>
+        <?php endif; ?>
+
         <div class="medbeafgallery-admin-header">
             <div class="medbeafgallery-admin-header-info">
                 <h2><?php esc_html_e('Before & After Gallery Management', 'medical-before-after-gallery'); ?></h2>
@@ -88,6 +109,14 @@ function medbeafgallery_admin_page() {
 
                 // Display settings form (3rd)
                 medbeafgallery_display_settings_form_main($settings);
+
+                // Hook for Pro add-on to inject sections before the locked promo boxes
+                do_action('medbeafgallery_dashboard_after_settings');
+
+                // Display pro promo banner (only if Pro is NOT active)
+                if ( ! apply_filters( 'medbeafgallery_has_valid_pro_license', false ) ) {
+                    medbeafgallery_display_pro_promo_banner();
+                }
 
                 // Display pro features (4th)
                 medbeafgallery_display_pro_features();
@@ -288,9 +317,51 @@ function medbeafgallery_dashboard_diagnostic() {
 }
 
 /**
+ * Display Pro Version Promotional Banner
+ */
+function medbeafgallery_display_pro_promo_banner() {
+    ?>
+    <div class="medbeafgallery-admin-box medbeafgallery-pro-promo-banner">
+        <div class="promo-banner-content">
+            <div class="promo-icon">
+                <span class="dashicons dashicons-star-filled"></span>
+            </div>
+            <div class="promo-text">
+                <h2><?php esc_html_e('Upgrade to Pro - One-Time Payment, Lifetime Access!', 'medical-before-after-gallery'); ?></h2>
+                <p class="promo-tagline"><?php esc_html_e('Unlock unlimited cases, advanced filtering, watermarking, and more for just $10 - Pay once, use forever!', 'medical-before-after-gallery'); ?></p>
+                <ul class="promo-features">
+                    <li><span class="dashicons dashicons-yes-alt"></span> <?php esc_html_e('Unlimited Cases & Categories', 'medical-before-after-gallery'); ?></li>
+                    <li><span class="dashicons dashicons-yes-alt"></span> <?php esc_html_e('Advanced Filtering Options', 'medical-before-after-gallery'); ?></li>
+                    <li><span class="dashicons dashicons-yes-alt"></span> <?php esc_html_e('Image Watermarking', 'medical-before-after-gallery'); ?></li>
+                    <li><span class="dashicons dashicons-yes-alt"></span> <?php esc_html_e('Lifetime Updates & Support', 'medical-before-after-gallery'); ?></li>
+                </ul>
+            </div>
+            <div class="promo-cta">
+                <div class="promo-price">
+                    <span class="price-currency">$</span>
+                    <span class="price-amount">10</span>
+                    <span class="price-period"><?php esc_html_e('one-time', 'medical-before-after-gallery'); ?></span>
+                </div>
+                <a href="https://medicalbeforeaftergallery.com/" target="_blank" class="button button-primary button-hero">
+                    <span class="dashicons dashicons-cart"></span>
+                    <?php esc_html_e('Get Pro Now - $10', 'medical-before-after-gallery'); ?>
+                </a>
+                <p class="promo-guarantee">
+                    <span class="dashicons dashicons-shield-alt"></span>
+                    <?php esc_html_e('30-Day Money-Back Guarantee', 'medical-before-after-gallery'); ?>
+                </p>
+            </div>
+        </div>
+    </div>
+    <?php
+}
+
+/**
  * Display pro features (locked in free version)
  */
 function medbeafgallery_display_pro_features() {
+    // Only show these locked feature boxes if Pro is NOT active
+    if ( ! apply_filters( 'medbeafgallery_has_valid_pro_license', false ) ) :
     ?>
     <!-- Category Carousel Shortcode Generator (PRO) -->
     <div class="medbeafgallery-admin-box medbeafgallery-pro-feature-box">
@@ -306,8 +377,9 @@ function medbeafgallery_display_pro_features() {
             <div class="medbeafgallery-pro-overlay-content">
                 <span class="dashicons dashicons-lock"></span>
                 <p><?php esc_html_e('This feature is available in PRO version', 'medical-before-after-gallery'); ?></p>
+                <p class="pro-price-small"><strong><?php esc_html_e('Just $10 - One-Time Payment', 'medical-before-after-gallery'); ?></strong></p>
                 <a href="https://medicalbeforeaftergallery.com/#pricing" target="_blank" class="button button-primary">
-                    <?php esc_html_e('Upgrade to PRO', 'medical-before-after-gallery'); ?>
+                    <?php esc_html_e('Upgrade to PRO - $10', 'medical-before-after-gallery'); ?>
                 </a>
             </div>
         </div>
@@ -381,8 +453,10 @@ function medbeafgallery_display_pro_features() {
             </div>
         </div>
     </div>
+    <?php endif; ?>
 
-    <!-- Watermarking (PRO) -->
+    <!-- Watermarking (PRO) — hidden when Pro add-on is active (it provides a working version) -->
+    <?php if ( ! apply_filters( 'medbeafgallery_has_valid_pro_license', false ) ) : ?>
     <div class="medbeafgallery-admin-box medbeafgallery-pro-feature-box">
         <div class="medbeafgallery-pro-header">
             <h2><?php esc_html_e('Watermarking', 'medical-before-after-gallery'); ?></h2>
@@ -395,8 +469,9 @@ function medbeafgallery_display_pro_features() {
             <div class="medbeafgallery-pro-overlay-content">
                 <span class="dashicons dashicons-lock"></span>
                 <p><?php esc_html_e('This feature is available in PRO version', 'medical-before-after-gallery'); ?></p>
+                <p class="pro-price-small"><strong><?php esc_html_e('Just $10 - One-Time Payment', 'medical-before-after-gallery'); ?></strong></p>
                 <a href="https://medicalbeforeaftergallery.com/#pricing" target="_blank" class="button button-primary">
-                    <?php esc_html_e('Upgrade to PRO', 'medical-before-after-gallery'); ?>
+                    <?php esc_html_e('Upgrade to PRO - $10', 'medical-before-after-gallery'); ?>
                 </a>
             </div>
         </div>
@@ -463,8 +538,10 @@ function medbeafgallery_display_pro_features() {
             </table>
         </div>
     </div>
+    <?php endif; ?>
 
     <!-- Additional Display Options (PRO) -->
+    <?php if ( ! apply_filters( 'medbeafgallery_has_valid_pro_license', false ) ) : ?>
     <div class="medbeafgallery-admin-box medbeafgallery-pro-feature-box">
         <div class="medbeafgallery-pro-header">
             <h2><?php esc_html_e('Advanced Display Options', 'medical-before-after-gallery'); ?></h2>
@@ -477,8 +554,9 @@ function medbeafgallery_display_pro_features() {
             <div class="medbeafgallery-pro-overlay-content">
                 <span class="dashicons dashicons-lock"></span>
                 <p><?php esc_html_e('This feature is available in PRO version', 'medical-before-after-gallery'); ?></p>
+                <p class="pro-price-small"><strong><?php esc_html_e('Just $10 - One-Time Payment', 'medical-before-after-gallery'); ?></strong></p>
                 <a href="https://medicalbeforeaftergallery.com/#pricing" target="_blank" class="button button-primary">
-                    <?php esc_html_e('Upgrade to PRO', 'medical-before-after-gallery'); ?>
+                    <?php esc_html_e('Upgrade to PRO - $10', 'medical-before-after-gallery'); ?>
                 </a>
             </div>
         </div>
@@ -521,5 +599,6 @@ function medbeafgallery_display_pro_features() {
             </table>
         </div>
     </div>
+    <?php endif; ?>
     <?php
 }

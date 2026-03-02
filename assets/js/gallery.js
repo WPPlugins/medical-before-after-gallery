@@ -1183,114 +1183,87 @@ function showImagePair(item, index) {
         }
     }
 
-    // Remove any existing loading spinners first
-    const existingSpinner = wrapper.querySelector('.medbeafgallery-loading-spinner');
-    if (existingSpinner) {
-        wrapper.removeChild(existingSpinner);
-    }
+    // Clear wrapper content and rebuild with Cocoen slider
+    wrapper.innerHTML = '';
+    wrapper.classList.add('loading');
 
-    // Reset loading state
-    wrapper.classList.remove('loading');
+    // Add loading spinner
+    const spinner = document.createElement('div');
+    spinner.className = 'medbeafgallery-loading-spinner';
+    spinner.innerHTML = `
+        <svg viewBox="0 0 50 50" class="spinner">
+            <circle cx="25" cy="25" r="20" fill="none" stroke-width="5"></circle>
+        </svg>
+    `;
+    wrapper.appendChild(spinner);
 
-    // Add loading indicators if images need to be loaded
-    if (pair) {
-        // Check if images are already loaded
-        const beforeImg = wrapper.querySelector('.medbeafgallery-before-img');
-        const afterImg = wrapper.querySelector('.medbeafgallery-after-img');
+    // Create Cocoen slider container (for split view)
+    const cocoenDiv = document.createElement('div');
+    cocoenDiv.className = 'cocoen';
 
-        const beforeImgLoaded = beforeImg && beforeImg.complete && beforeImg.naturalHeight !== 0;
-        const afterImgLoaded = afterImg && afterImg.complete && afterImg.naturalHeight !== 0;
+    const beforeImg = document.createElement('img');
+    beforeImg.alt = pair.beforeAlt || `Before - ${item.title}`;
 
-        // Only add loading spinner if at least one image is not loaded yet
-        if (!beforeImgLoaded || !afterImgLoaded) {
-            wrapper.classList.add('loading');
+    const afterImg = document.createElement('img');
+    afterImg.alt = pair.afterAlt || `After - ${item.title}`;
 
-            // Create loading spinner
-            const spinner = document.createElement('div');
-            spinner.className = 'medbeafgallery-loading-spinner';
-            spinner.innerHTML = `
-                <svg viewBox="0 0 50 50" class="spinner">
-                    <circle cx="25" cy="25" r="20" fill="none" stroke-width="5"></circle>
-                </svg>
-            `;
-            wrapper.appendChild(spinner);
+    cocoenDiv.appendChild(beforeImg);
+    cocoenDiv.appendChild(afterImg);
+    wrapper.appendChild(cocoenDiv);
 
-            // Image load handling
-            let loadedImages = 0;
-            const totalImages = (beforeImg && afterImg) ? 2 : 1;
+    // Create standalone images for before-only / after-only view modes
+    const standaloneBefore = document.createElement('img');
+    standaloneBefore.className = 'medbeafgallery-standalone-before';
+    standaloneBefore.alt = pair.beforeAlt || `Before - ${item.title}`;
+    standaloneBefore.style.display = 'none';
+    wrapper.appendChild(standaloneBefore);
 
-            const checkAllLoaded = () => {
-                loadedImages++;
-                if (loadedImages >= totalImages) {
-                    wrapper.classList.remove('loading');
-                    // Remove the spinner after images load
-                    const spinnerToRemove = wrapper.querySelector('.medbeafgallery-loading-spinner');
-                    if (spinnerToRemove) {
-                        wrapper.removeChild(spinnerToRemove);
-                    }
-                }
-            };
-
-            if (beforeImg) {
-                if (beforeImgLoaded) {
-                    // Image is already loaded
-                    loadedImages++;
-                } else {
-                    // Set up event listeners
-                    beforeImg.onload = checkAllLoaded;
-                    beforeImg.onerror = checkAllLoaded;
-                }
-                beforeImg.src = pair.beforeImg || '';
-                beforeImg.alt = pair.beforeAlt || `Before - ${item.title}`; // Set alt text
-            }
-
-            if (afterImg) {
-                if (afterImgLoaded) {
-                    // Image is already loaded
-                    loadedImages++;
-                } else {
-                    // Set up event listeners
-                    afterImg.onload = checkAllLoaded;
-                    afterImg.onerror = checkAllLoaded;
-                }
-                afterImg.src = pair.afterImg || '';
-                afterImg.alt = pair.afterAlt || `After - ${item.title}`; // Set alt text
-            }
-
-            // If both images are already loaded, remove loading state immediately
-            if (loadedImages >= totalImages) {
-                wrapper.classList.remove('loading');
-                const spinnerToRemove = wrapper.querySelector('.medbeafgallery-loading-spinner');
-                if (spinnerToRemove) {
-                    wrapper.removeChild(spinnerToRemove);
-                }
-            }
-        } else {
-            // Both images are already loaded
-            if (beforeImg) {
-                beforeImg.src = pair.beforeImg || '';
-                beforeImg.alt = pair.beforeAlt || `Before - ${item.title}`; // Set alt text
-            }
-            if (afterImg) {
-                afterImg.src = pair.afterImg || '';
-                afterImg.alt = pair.afterAlt || `After - ${item.title}`; // Set alt text
-            }
-        }
-    }
+    const standaloneAfter = document.createElement('img');
+    standaloneAfter.className = 'medbeafgallery-standalone-after';
+    standaloneAfter.alt = pair.afterAlt || `After - ${item.title}`;
+    standaloneAfter.style.display = 'none';
+    wrapper.appendChild(standaloneAfter);
 
     // Show this wrapper
     wrapper.classList.add('active');
+
+    // Load images and then initialize Cocoen
+    const loadImage = (img, src) => new Promise(resolve => {
+        if (!src) { resolve(); return; }
+        img.onload = resolve;
+        img.onerror = resolve;
+        img.src = src;
+        if (img.complete && img.naturalHeight !== 0) resolve();
+    });
+
+    Promise.all([
+        loadImage(beforeImg, pair.beforeImg),
+        loadImage(afterImg, pair.afterImg),
+        loadImage(standaloneBefore, pair.beforeImg),
+        loadImage(standaloneAfter, pair.afterImg)
+    ]).then(() => {
+        // Remove loading state
+        wrapper.classList.remove('loading');
+        const sp = wrapper.querySelector('.medbeafgallery-loading-spinner');
+        if (sp) sp.remove();
+
+        // Use requestAnimationFrame to ensure the browser has laid out the modal
+        // before Cocoen calculates its dimensions
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                // Initialize Cocoen slider (modal must be visible at this point)
+                initBeforeAfterSlider(wrapper);
+
+                // Apply the saved view mode
+                setViewMode(previousViewMode);
+            });
+        });
+    });
 
     // Update pair info text
     if (pairInfoText) {
         pairInfoText.textContent = pair?.description || `View ${index + 1}`;
     }
-
-    // Initialize slider for this pair
-    initBeforeAfterSlider(wrapper);
-
-    // IMPORTANT FIX: Apply the saved view mode instead of defaulting to 'split'
-    setViewMode(previousViewMode);
 }
 
 // Create a new image pair wrapper (also needed globally)
@@ -1298,27 +1271,11 @@ function createImagePairWrapper(pairId) {
     const wrapper = document.createElement('div');
     wrapper.className = 'medbeafgallery-before-after-wrapper';
     wrapper.setAttribute('data-pair-id', pairId);
-
-    wrapper.innerHTML = `
-        <img id="medbeafgallery-before-img-${pairId}" src="" alt="" class="medbeafgallery-before-img">
-        <img id="medbeafgallery-after-img-${pairId}" src="" alt="" class="medbeafgallery-after-img">
-        <div class="medbeafgallery-slider-handle">
-            <div class="medbeafgallery-slider-line"></div>
-            <div class="medbeafgallery-slider-button">
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="15 18 9 12 15 6"></polyline>
-                </svg>
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="9 18 15 12 9 6"></polyline>
-                </svg>
-            </div>
-        </div>
-    `;
-
+    // Content is populated dynamically by showImagePair using Cocoen
     return wrapper;
 }
 
-// Initialize before-after slider (needed globally)
+// Initialize before-after slider using Cocoen (needed globally)
 function initBeforeAfterSlider(wrapper = null) {
     // If no wrapper is provided, use the active one
     if (!wrapper) {
@@ -1326,82 +1283,71 @@ function initBeforeAfterSlider(wrapper = null) {
     }
     if (!wrapper) return;
 
-    const slider = wrapper.querySelector('.medbeafgallery-slider-handle');
-    const afterImage = wrapper.querySelector('.medbeafgallery-after-img');
+    // Check if Cocoen component already exists (already initialized)
+    if (wrapper.querySelector('cocoen-component')) {
+        // Already initialized - just trigger a resize to recalculate
+        fitCocoenToContainer(wrapper);
+        window.dispatchEvent(new Event('resize'));
+        return;
+    }
 
-    if (!slider || !afterImage) return;
+    // Find the .cocoen div that hasn't been converted yet
+    const cocoenDiv = wrapper.querySelector('.cocoen');
+    if (!cocoenDiv) return;
 
-    let isDragging = false;
+    // Ensure the div has two images before creating
+    const imgs = cocoenDiv.querySelectorAll('img');
+    if (imgs.length < 2) {
+        console.warn('Cocoen needs two images, found:', imgs.length);
+        return;
+    }
 
-    // Set initial position
-    updateSliderPosition(50, slider, afterImage);
+    // Initialize Cocoen - this replaces the .cocoen div with a <cocoen-component>
+    try {
+        if (typeof Cocoen !== 'undefined' && Cocoen.create) {
+            Cocoen.create(cocoenDiv);
 
-    // Mouse events
-    slider.addEventListener('mousedown', function(e) {
-        startDrag(e, slider, afterImage);
-    });
-
-    // Touch events
-    slider.addEventListener('touchstart', function(e) {
-        startDrag(e, slider, afterImage);
-    });
-
-    // Click on wrapper to move slider
-    wrapper.addEventListener('click', function(e) {
-        if (e.target === slider || currentViewMode !== 'split') return;
-
-        const rect = wrapper.getBoundingClientRect();
-        const position = ((e.clientX - rect.left) / rect.width) * 100;
-        updateSliderPosition(position, slider, afterImage);
-    });
-
-    function startDrag(e, slider, afterImage) {
-        if (currentViewMode !== 'split') return;
-        e.preventDefault();
-        isDragging = true;
-
-        // Use a unique identifier for this slider's drag operations
-        const sliderId = slider.getAttribute('data-slider-id') ||
-                         `slider-${Math.random().toString(36).substr(2, 9)}`;
-        slider.setAttribute('data-slider-id', sliderId);
-
-        // Store the current active slider ID globally
-        document.body.setAttribute('data-active-slider', sliderId);
-
-        // Add mousemove and mouseup listeners
-        window.addEventListener('mousemove', handleDrag);
-        window.addEventListener('touchmove', handleDrag);
-        window.addEventListener('mouseup', endDrag);
-        window.addEventListener('touchend', endDrag);
-
-        function handleDrag(e) {
-            const activeId = document.body.getAttribute('data-active-slider');
-            // Only process events for the active slider
-            if (!isDragging || currentViewMode !== 'split' || activeId !== sliderId) return;
-
-            e.preventDefault();
-            const rect = wrapper.getBoundingClientRect();
-            const clientX = e.clientX || (e.touches && e.touches[0].clientX) || 0;
-            const position = ((clientX - rect.left) / rect.width) * 100;
-            updateSliderPosition(position, slider, afterImage);
+            // Force Cocoen to recalculate dimensions after the next paint,
+            // then fit the component within the available container height
+            requestAnimationFrame(() => {
+                window.dispatchEvent(new Event('resize'));
+                requestAnimationFrame(() => {
+                    fitCocoenToContainer(wrapper);
+                });
+            });
+        } else {
+            console.warn('Cocoen library not loaded');
         }
-
-        function endDrag() {
-            const activeId = document.body.getAttribute('data-active-slider');
-            if (activeId === sliderId) {
-                isDragging = false;
-                document.body.removeAttribute('data-active-slider');
-
-                // Remove event listeners
-                window.removeEventListener('mousemove', handleDrag);
-                window.removeEventListener('touchmove', handleDrag);
-                window.removeEventListener('mouseup', endDrag);
-                window.removeEventListener('touchend', endDrag);
-            }
-        }
+    } catch (e) {
+        console.error('Cocoen initialization error:', e);
     }
 }
 
+// Fit the Cocoen component within its container so the full image is visible
+function fitCocoenToContainer(wrapper) {
+    const cocoenEl = wrapper.querySelector('cocoen-component');
+    if (!cocoenEl) return;
+
+    // Reset any previous width adjustment
+    cocoenEl.style.width = '';
+    cocoenEl.style.margin = '';
+
+    // Let the browser recalculate
+    const containerHeight = wrapper.clientHeight;
+    const containerWidth = wrapper.clientWidth;
+    const componentHeight = cocoenEl.scrollHeight || cocoenEl.clientHeight;
+
+    if (containerHeight > 0 && componentHeight > containerHeight) {
+        // Image is taller than the container — scale the component width down
+        // so that the resulting image height fits within the available space
+        const ratio = containerHeight / componentHeight;
+        const newWidth = Math.floor(containerWidth * ratio);
+        cocoenEl.style.width = newWidth + 'px';
+        cocoenEl.style.margin = '0 auto';
+        // Tell Cocoen to recalculate its internal dimensions
+        window.dispatchEvent(new Event('resize'));
+    }
+}
 // Set view mode (split, before, after) - needed globally
 function setViewMode(mode) {
     currentViewMode = mode;
@@ -1413,9 +1359,10 @@ function setViewMode(mode) {
     // Get the comparison container that contains the labels
     const comparisonContainer = document.querySelector('.medbeafgallery-comparison-container');
 
-    const beforeImage = wrapper.querySelector('.medbeafgallery-before-img');
-    const afterImage = wrapper.querySelector('.medbeafgallery-after-img');
-    const slider = wrapper.querySelector('.medbeafgallery-slider-handle');
+    // Get Cocoen component and standalone images
+    const cocoenEl = wrapper.querySelector('cocoen-component') || wrapper.querySelector('.cocoen');
+    const standaloneBefore = wrapper.querySelector('.medbeafgallery-standalone-before');
+    const standaloneAfter = wrapper.querySelector('.medbeafgallery-standalone-after');
 
     // Get control buttons
     const splitViewBtn = document.querySelector('.medbeafgallery-split-view');
@@ -1439,44 +1386,29 @@ function setViewMode(mode) {
     beforeViewBtn?.classList.toggle('active', mode === 'before');
     afterViewBtn?.classList.toggle('active', mode === 'after');
 
-    // Update image visibility and clip-path
-    if (mode === 'before') {
-        beforeImage.style.opacity = '1';
-        afterImage.style.opacity = '0';
-        // Ensure slider is hidden
-        slider.style.display = 'none';
+    // Update visibility based on view mode
+    if (mode === 'split') {
+        // Show Cocoen slider, hide standalone images
+        if (cocoenEl) cocoenEl.style.display = '';
+        if (standaloneBefore) standaloneBefore.style.display = 'none';
+        if (standaloneAfter) standaloneAfter.style.display = 'none';
+    } else if (mode === 'before') {
+        // Hide Cocoen slider, show before image only
+        if (cocoenEl) cocoenEl.style.display = 'none';
+        if (standaloneBefore) standaloneBefore.style.display = 'block';
+        if (standaloneAfter) standaloneAfter.style.display = 'none';
     } else if (mode === 'after') {
-        beforeImage.style.opacity = '0';
-        afterImage.style.opacity = '1';
-        // Remove clip-path when in after-only view
-        afterImage.style.clipPath = 'none';
-        // Ensure slider is hidden
-        slider.style.display = 'none';
-    } else {
-        // Split view
-        beforeImage.style.opacity = '1';
-        afterImage.style.opacity = '1';
-        afterImage.style.clipPath = `inset(0 0 0 50%)`;
-        // Show slider and position it at 50%
-        slider.style.display = 'flex';
-        slider.style.left = '50%';
+        // Hide Cocoen slider, show after image only
+        if (cocoenEl) cocoenEl.style.display = 'none';
+        if (standaloneBefore) standaloneBefore.style.display = 'none';
+        if (standaloneAfter) standaloneAfter.style.display = 'block';
     }
 }
 
-// Update slider position function (needed globally)
+// updateSliderPosition - no longer needed (Cocoen handles slider positioning)
 function updateSliderPosition(position, slider, afterImage) {
-    // Constrain position between 0 and 100
-    position = Math.max(0, Math.min(position, 100));
-
-    // Update slider position
-    if (slider) {
-        slider.style.left = `${position}%`;
-    }
-
-    // Update clip-path on after image
-    if (afterImage) {
-        afterImage.style.clipPath = `inset(0 0 0 ${position}%)`;
-    }
+    // Kept as empty stub for backward compatibility
+    // Cocoen handles all slider positioning internally
 }
 
 // Helper function to capitalize first letter of each word
@@ -1582,12 +1514,12 @@ function openModal(id) {
     if (caseCategory) caseCategory.textContent = item.categoryName || item.category || 'Uncategorized';
 
     if (caseGender && item.gender) caseGender.textContent = capitalizeSentence(item.gender);
-    if (caseAge && item.age) caseAge.textContent = `${item.age} years`;
-    if (caseRecovery && item.recovery) caseRecovery.textContent = capitalizeSentence(item.recovery) + ' Recovery';
+    if (caseAge && item.age) caseAge.textContent = item.age;
+    if (caseRecovery && item.recovery) caseRecovery.textContent = capitalizeSentence(item.recovery);
 
     // Add new field values with null checks
-    if (caseDuration && item.duration) caseDuration.textContent = capitalizeSentence(item.duration) + ' Session';
-    if (caseResults && item.results) caseResults.textContent = capitalizeSentence(item.results) + ' Results';
+    if (caseDuration && item.duration) caseDuration.textContent = capitalizeSentence(item.duration);
+    if (caseResults && item.results) caseResults.textContent = capitalizeSentence(item.results);
 
     // Fix procedure type display - show actual procedure type instead of generic text
     if (caseProcedure && item.procedureType) {
@@ -1595,6 +1527,27 @@ function openModal(id) {
     } else if (caseProcedure && item.procedure) {
         caseProcedure.textContent = capitalizeSentence(item.procedure);
     }
+
+    // Show/hide detail items based on data availability AND enabled filters
+    const enabledDetails = (window.medbeafgalleryGalleryConfig && window.medbeafgalleryGalleryConfig.enabledDetails) || null;
+    const detailVisibility = {
+        'medbeafgallery-detail-category': !!(item.categoryName || item.category),
+        'medbeafgallery-detail-gender': !!item.gender,
+        'medbeafgallery-detail-age': !!item.age,
+        'medbeafgallery-detail-recovery': !!item.recovery,
+        'medbeafgallery-detail-duration': !!item.duration,
+        'medbeafgallery-detail-results': !!item.results,
+        'medbeafgallery-detail-procedure': !!(item.procedureType || item.procedure)
+    };
+    Object.entries(detailVisibility).forEach(([id, hasData]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        // Extract the detail key from the element ID (e.g. 'medbeafgallery-detail-gender' → 'gender')
+        const detailKey = id.replace('medbeafgallery-detail-', '');
+        // If enabledDetails exists (Pro active), only show if the detail is enabled AND has data
+        const isEnabled = enabledDetails ? enabledDetails.includes(detailKey) : true;
+        el.style.display = (hasData && isEnabled) ? '' : 'none';
+    });
 
     // Reset to first tab if tabs exist
     if (tabs && tabs.length > 0 && tabContents && tabContents.length > 0) {
@@ -1648,11 +1601,6 @@ function openModal(id) {
         updatePairNavigation(imagePairs.length);
     }
 
-    // Show the first image pair if available
-    if (imagePairs.length > 0) {
-        showImagePair(item, 0);
-    }
-
     // Update counter with animation
     const currentIndex = galleryConfig.filteredItems.findIndex(i => i.id === item.id) + 1;
     updateModalCounter(currentIndex, galleryConfig.filteredItems.length);
@@ -1665,10 +1613,15 @@ function openModal(id) {
     // Move modal to portal before displaying
     moveModalToPortal();
 
-    // Show modal
+    // Show modal FIRST so Cocoen can calculate dimensions
     if (modal) {
         modal.classList.add('active');
         document.body.style.overflow = 'hidden';
+    }
+
+    // Show the first image pair AFTER modal is visible
+    if (imagePairs.length > 0) {
+        showImagePair(item, 0);
     }
 }
 

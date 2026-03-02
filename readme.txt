@@ -4,7 +4,7 @@ Tags: before-after, medical, gallery, comparison, healthcare
 Requires at least: 5.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.3.1
+Stable tag: 1.3.2
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 Donate link: https://buymeacoffee.com/wpplugindev
@@ -107,3 +107,8 @@ For support and documentation, please visit: https://medicalbeforeaftergallery.c
 == Privacy Policy ==
 
 This plugin does not collect any personal data from your visitors. All image processing is done locally on your server.
+
+== Third Party Libraries ==
+
+This plugin includes Cocoen (https://github.com/koenoe/cocoen) – a touch-enabled before/after image comparison slider.
+Cocoen is licensed under the MIT License (https://github.com/koenoe/cocoen/blob/main/LICENSE).

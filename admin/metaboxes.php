@@ -107,7 +107,110 @@ function medbeafgallery_image_pairs_metabox($post) {
             </div>
         </div>
 
-        <!-- Additional Image Pairs (PRO Feature - Locked) -->
+        <!-- Additional Image Pairs -->
+        <?php
+        $has_pro = apply_filters('medbeafgallery_has_valid_pro_license', false);
+        if ($has_pro) :
+            // ── PRO ACTIVE: Render working additional pairs ──
+        ?>
+        <div class="medbeafgallery-additional-pairs-section">
+            <div class="medbeafgallery-pro-section-header">
+                <h3><?php esc_html_e('Additional Image Pairs (Optional)', 'medical-before-after-gallery'); ?></h3>
+            </div>
+            <p class="description"><?php esc_html_e('Add multiple before/after image pairs for different views or angles.', 'medical-before-after-gallery'); ?></p>
+
+            <div id="medbeafgallery-additional-pairs-container">
+                <?php if (!empty($additional_pairs) && is_array($additional_pairs)) : ?>
+                    <?php foreach ($additional_pairs as $index => $pair) :
+                        $before_id    = isset($pair['before_image']) ? $pair['before_image'] : '';
+                        $after_id     = isset($pair['after_image']) ? $pair['after_image'] : '';
+                        $description  = isset($pair['description']) ? $pair['description'] : '';
+                    ?>
+                    <div class="medbeafgallery-image-pair medbeafgallery-additional-pair" data-index="<?php echo esc_attr($index); ?>">
+                        <div class="medbeafgallery-pair-header">
+                            <?php printf(esc_html__('Image Pair %d', 'medical-before-after-gallery'), $index + 1); ?>
+                            <span class="medbeafgallery-remove-pair dashicons dashicons-trash"></span>
+                            <span class="medbeafgallery-drag-handle dashicons dashicons-move"></span>
+                        </div>
+                        <div class="medbeafgallery-image-pair-row">
+                            <div class="medbeafgallery-image-pair-column">
+                                <div class="medbeafgallery-image-container">
+                                    <label><?php esc_html_e('Before Image', 'medical-before-after-gallery'); ?></label>
+                                    <div class="medbeafgallery-image-preview" id="medbeafgallery-pair-before-preview-<?php echo esc_attr($index); ?>">
+                                        <?php if (!empty($before_id)) : echo wp_get_attachment_image($before_id, 'medium'); endif; ?>
+                                    </div>
+                                    <input type="hidden" class="medbeafgallery-before-id" name="medbeafgallery_pairs[<?php echo esc_attr($index); ?>][before_image]" value="<?php echo esc_attr($before_id); ?>">
+                                    <button type="button" class="button medbeafgallery-upload-before-btn"><?php esc_html_e('Upload Before Image', 'medical-before-after-gallery'); ?></button>
+                                    <button type="button" class="button medbeafgallery-remove-before-btn" <?php echo empty($before_id) ? 'style="display:none;"' : ''; ?>><?php esc_html_e('Remove', 'medical-before-after-gallery'); ?></button>
+                                </div>
+                            </div>
+                            <div class="medbeafgallery-image-pair-column">
+                                <div class="medbeafgallery-image-container">
+                                    <label><?php esc_html_e('After Image', 'medical-before-after-gallery'); ?></label>
+                                    <div class="medbeafgallery-image-preview" id="medbeafgallery-pair-after-preview-<?php echo esc_attr($index); ?>">
+                                        <?php if (!empty($after_id)) : echo wp_get_attachment_image($after_id, 'medium'); endif; ?>
+                                    </div>
+                                    <input type="hidden" class="medbeafgallery-after-id" name="medbeafgallery_pairs[<?php echo esc_attr($index); ?>][after_image]" value="<?php echo esc_attr($after_id); ?>">
+                                    <button type="button" class="button medbeafgallery-upload-after-btn"><?php esc_html_e('Upload After Image', 'medical-before-after-gallery'); ?></button>
+                                    <button type="button" class="button medbeafgallery-remove-after-btn" <?php echo empty($after_id) ? 'style="display:none;"' : ''; ?>><?php esc_html_e('Remove', 'medical-before-after-gallery'); ?></button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="medbeafgallery-image-description">
+                            <label><?php esc_html_e('View Label:', 'medical-before-after-gallery'); ?></label>
+                            <input type="text" class="regular-text" name="medbeafgallery_pairs[<?php echo esc_attr($index); ?>][description]" value="<?php echo esc_attr($description); ?>" placeholder="<?php esc_attr_e('e.g. Front View', 'medical-before-after-gallery'); ?>">
+                        </div>
+                    </div>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </div>
+
+            <div class="medbeafgallery-add-pair-container">
+                <button type="button" class="button" id="medbeafgallery-add-image-pair">
+                    <span class="dashicons dashicons-plus-alt"></span>
+                    <?php esc_html_e('Add Additional Image Pair', 'medical-before-after-gallery'); ?>
+                </button>
+            </div>
+        </div>
+
+        <!-- Template for dynamically adding new pairs -->
+        <script type="text/html" id="medbeafgallery-image-pair-template">
+            <div class="medbeafgallery-image-pair medbeafgallery-additional-pair" data-index="{{index}}">
+                <div class="medbeafgallery-pair-header">
+                    <?php esc_html_e('Image Pair', 'medical-before-after-gallery'); ?>
+                    <span class="medbeafgallery-remove-pair dashicons dashicons-trash"></span>
+                    <span class="medbeafgallery-drag-handle dashicons dashicons-move"></span>
+                </div>
+                <div class="medbeafgallery-image-pair-row">
+                    <div class="medbeafgallery-image-pair-column">
+                        <div class="medbeafgallery-image-container">
+                            <label><?php esc_html_e('Before Image', 'medical-before-after-gallery'); ?></label>
+                            <div class="medbeafgallery-image-preview" id="medbeafgallery-pair-before-preview-{{index}}"></div>
+                            <input type="hidden" class="medbeafgallery-before-id" name="medbeafgallery_pairs[{{index}}][before_image]" value="">
+                            <button type="button" class="button medbeafgallery-upload-before-btn"><?php esc_html_e('Upload Before Image', 'medical-before-after-gallery'); ?></button>
+                            <button type="button" class="button medbeafgallery-remove-before-btn" style="display:none;"><?php esc_html_e('Remove', 'medical-before-after-gallery'); ?></button>
+                        </div>
+                    </div>
+                    <div class="medbeafgallery-image-pair-column">
+                        <div class="medbeafgallery-image-container">
+                            <label><?php esc_html_e('After Image', 'medical-before-after-gallery'); ?></label>
+                            <div class="medbeafgallery-image-preview" id="medbeafgallery-pair-after-preview-{{index}}"></div>
+                            <input type="hidden" class="medbeafgallery-after-id" name="medbeafgallery_pairs[{{index}}][after_image]" value="">
+                            <button type="button" class="button medbeafgallery-upload-after-btn"><?php esc_html_e('Upload After Image', 'medical-before-after-gallery'); ?></button>
+                            <button type="button" class="button medbeafgallery-remove-after-btn" style="display:none;"><?php esc_html_e('Remove', 'medical-before-after-gallery'); ?></button>
+                        </div>
+                    </div>
+                </div>
+                <div class="medbeafgallery-image-description">
+                    <label><?php esc_html_e('View Label:', 'medical-before-after-gallery'); ?></label>
+                    <input type="text" class="regular-text" name="medbeafgallery_pairs[{{index}}][description]" value="" placeholder="<?php esc_attr_e('e.g. Front View', 'medical-before-after-gallery'); ?>">
+                </div>
+            </div>
+        </script>
+
+        <?php else :
+            // ── FREE VERSION: Show locked promo ──
+        ?>
         <div class="medbeafgallery-pro-metabox-section">
             <div class="medbeafgallery-pro-section-header">
                 <h3><?php esc_html_e('Additional Image Pairs (Optional)', 'medical-before-after-gallery'); ?></h3>
@@ -120,8 +223,9 @@ function medbeafgallery_image_pairs_metabox($post) {
                 <div class="medbeafgallery-pro-overlay-content">
                     <span class="dashicons dashicons-lock"></span>
                     <p><?php esc_html_e('This feature is available in PRO version', 'medical-before-after-gallery'); ?></p>
+                    <p class="pro-price-small"><strong><?php esc_html_e('Just $10 - One-Time Payment', 'medical-before-after-gallery'); ?></strong></p>
                     <a href="https://medicalbeforeaftergallery.com/#pricing" target="_blank" class="button button-primary">
-                        <?php esc_html_e('Upgrade to PRO', 'medical-before-after-gallery'); ?>
+                        <?php esc_html_e('Upgrade to PRO - $10', 'medical-before-after-gallery'); ?>
                     </a>
                 </div>
             </div>
@@ -153,7 +257,7 @@ function medbeafgallery_image_pairs_metabox($post) {
                     </div>
                     <div class="medbeafgallery-image-description">
                         <label><?php esc_html_e('View Description:', 'medical-before-after-gallery'); ?></label>
-                        <input type="text" class="regular-text" placeholder="<?php esc_attr_e('e.g.. Front View', 'medical-before-after-gallery'); ?>" disabled>
+                        <input type="text" class="regular-text" placeholder="<?php esc_attr_e('e.g. Front View', 'medical-before-after-gallery'); ?>" disabled>
                     </div>
                 </div>
 
@@ -165,14 +269,31 @@ function medbeafgallery_image_pairs_metabox($post) {
                 </div>
             </div>
         </div>
+        <?php endif; ?>
     </div>
     <?php
 }
 
 /**
- * Display the Case Details metabox (PRO - Locked)
+ * Display the Case Details metabox.
+ * When Pro is active the filters are rendered dynamically from the saved
+ * configuration; otherwise the locked promo UI is shown.
  */
 function medbeafgallery_case_details_metabox($post) {
+    $has_pro = apply_filters('medbeafgallery_has_valid_pro_license', false);
+
+    if ($has_pro && function_exists('mba_gallery_pro_render_case_filters')) {
+        // ── Pro active: render working filter fields ──
+        ?>
+        <div class="medbeafgallery-admin-metabox">
+            <p class="description"><?php esc_html_e('These details will be used for filtering and displaying information about the case.', 'medical-before-after-gallery'); ?></p>
+            <?php mba_gallery_pro_render_case_filters($post); ?>
+        </div>
+        <?php
+        return;
+    }
+
+    // ── Free / no Pro: locked promo ──
     ?>
     <div class="medbeafgallery-admin-metabox medbeafgallery-pro-metabox">
         <div class="medbeafgallery-pro-metabox-header">
@@ -186,8 +307,9 @@ function medbeafgallery_case_details_metabox($post) {
             <div class="medbeafgallery-pro-overlay-content">
                 <span class="dashicons dashicons-lock"></span>
                 <p><?php esc_html_e('This feature is available in PRO version', 'medical-before-after-gallery'); ?></p>
+                <p class="pro-price-small"><strong><?php esc_html_e('Just $10 - One-Time Payment', 'medical-before-after-gallery'); ?></strong></p>
                 <a href="https://medicalbeforeaftergallery.com/#pricing" target="_blank" class="button button-primary">
-                    <?php esc_html_e('Upgrade to PRO', 'medical-before-after-gallery'); ?>
+                    <?php esc_html_e('Upgrade to PRO - $10', 'medical-before-after-gallery'); ?>
                 </a>
             </div>
         </div>

@@ -37,7 +37,8 @@ function medbeafgallery_shortcode($atts) {
 
     // Enqueue necessary scripts and styles - optimized loading
     wp_enqueue_style('medbeafgallery-css', MEDBEAFGALLERY_URL . 'assets/css/gallery.css', array(), MEDBEAFGALLERY_VERSION);
-    wp_enqueue_script('medbeafgallery-js', MEDBEAFGALLERY_URL . 'assets/js/gallery.js', array('jquery'), MEDBEAFGALLERY_VERSION, true);
+    wp_enqueue_script('cocoen-js', MEDBEAFGALLERY_URL . 'assets/vendor/cocoen/cocoen.min.js', array(), '3.2.0', true);
+    wp_enqueue_script('medbeafgallery-js', MEDBEAFGALLERY_URL . 'assets/js/gallery.js', array('jquery', 'cocoen-js'), MEDBEAFGALLERY_VERSION, true);
 
     // Mark that gallery shortcode was rendered for fallback CSS detection
     do_action('medbeafgallery_shortcode_rendered');
@@ -62,6 +63,7 @@ function medbeafgallery_shortcode($atts) {
         'pluginUrl' => MEDBEAFGALLERY_URL,
     );
 
+    $gallery_config = apply_filters('medbeafgallery_gallery_config', $gallery_config);
     wp_localize_script('medbeafgallery-js', 'medbeafgalleryGalleryConfig', $gallery_config);
 
     // Start output buffering
@@ -75,8 +77,14 @@ function medbeafgallery_shortcode($atts) {
             <?php echo wp_kses_post(medbeafgallery_render_category_carousel($settings['category_display_mode'] ?? 'grid')); ?>
 
             <div class="medbeafgallery-gallery-layout">
+                <?php do_action('medbeafgallery_before_gallery_main'); ?>
                 <!-- Main Content Area -->
                 <main class="medbeafgallery-main-content">
+                    <!-- Active Filter Tags -->
+                    <div class="medbeafgallery-active-filters" style="display:none;">
+                        <div id="medbeafgallery-filter-tags" class="medbeafgallery-filter-tags"></div>
+                        <button id="medbeafgallery-clear-filters" class="medbeafgallery-clear-filters" style="display:none;"><?php esc_html_e('Clear All', 'medical-before-after-gallery'); ?></button>
+                    </div>
                     <!-- Grid Container for Gallery Items -->
 
 
@@ -133,7 +141,7 @@ function medbeafgallery_shortcode($atts) {
                     </button>
                 </div>
 
-
+                <span class="medbeafgallery-pair-info medbeafgallery-pair-description">Main View</span>
 
                 <button class="medbeafgallery-modal-close" aria-label="Close modal">&times;</button>
             </div>
@@ -160,19 +168,7 @@ function medbeafgallery_shortcode($atts) {
                     <!-- Image Sets Container -->
                     <div class="medbeafgallery-image-sets-container">
                         <div class="medbeafgallery-before-after-wrapper active" data-pair-id="1">
-                            <img id="medbeafgallery-before-img-1" src="" alt="Before" class="medbeafgallery-before-img">
-                            <img id="medbeafgallery-after-img-1" src="" alt="After" class="medbeafgallery-after-img">
-                            <div class="medbeafgallery-slider-handle">
-                                <div class="medbeafgallery-slider-line"></div>
-                                <div class="medbeafgallery-slider-button">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                        <polyline points="15 18 9 12 15 6"></polyline>
-                                    </svg>
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                        <polyline points="9 18 15 12 9 6"></polyline>
-                                    </svg>
-                                </div>
-                            </div>
+                            <!-- Content populated dynamically by showImagePair using Cocoen slider -->
                         </div>
                     </div>
 
@@ -180,6 +176,63 @@ function medbeafgallery_shortcode($atts) {
                     <div class="medbeafgallery-labels">
                         <div class="medbeafgallery-before-label">Before</div>
                         <div class="medbeafgallery-after-label">After</div>
+                    </div>
+                </div>
+
+                <!-- Case Details Panel -->
+                <div class="medbeafgallery-case-details">
+                    <div class="medbeafgallery-case-tabs">
+                        <button class="medbeafgallery-tab active" data-tab="description"><?php esc_html_e('Description', 'medical-before-after-gallery'); ?></button>
+                        <button class="medbeafgallery-tab" data-tab="details"><?php esc_html_e('Details', 'medical-before-after-gallery'); ?></button>
+                    </div>
+                    <div class="medbeafgallery-tab-content active" data-tab="description">
+                        <div id="medbeafgallery-case-description"></div>
+                    </div>
+                    <div class="medbeafgallery-tab-content" data-tab="details">
+                        <div class="medbeafgallery-detail-grid">
+                            <div class="medbeafgallery-detail-item" id="medbeafgallery-detail-category" style="display:none;">
+                                <span class="medbeafgallery-detail-label"><?php esc_html_e('Category', 'medical-before-after-gallery'); ?></span>
+                                <span class="medbeafgallery-detail-value" id="medbeafgallery-case-category"></span>
+                            </div>
+                            <div class="medbeafgallery-detail-item" id="medbeafgallery-detail-gender" style="display:none;">
+                                <span class="medbeafgallery-detail-label"><?php esc_html_e('Gender', 'medical-before-after-gallery'); ?></span>
+                                <span class="medbeafgallery-detail-value" id="medbeafgallery-case-gender"></span>
+                            </div>
+                            <div class="medbeafgallery-detail-item" id="medbeafgallery-detail-age" style="display:none;">
+                                <span class="medbeafgallery-detail-label"><?php esc_html_e('Age', 'medical-before-after-gallery'); ?></span>
+                                <span class="medbeafgallery-detail-value" id="medbeafgallery-case-age"></span>
+                            </div>
+                            <div class="medbeafgallery-detail-item" id="medbeafgallery-detail-recovery" style="display:none;">
+                                <span class="medbeafgallery-detail-label"><?php esc_html_e('Recovery', 'medical-before-after-gallery'); ?></span>
+                                <span class="medbeafgallery-detail-value" id="medbeafgallery-case-recovery"></span>
+                            </div>
+                            <div class="medbeafgallery-detail-item" id="medbeafgallery-detail-duration" style="display:none;">
+                                <span class="medbeafgallery-detail-label"><?php esc_html_e('Duration', 'medical-before-after-gallery'); ?></span>
+                                <span class="medbeafgallery-detail-value" id="medbeafgallery-case-duration"></span>
+                            </div>
+                            <div class="medbeafgallery-detail-item" id="medbeafgallery-detail-results" style="display:none;">
+                                <span class="medbeafgallery-detail-label"><?php esc_html_e('Results', 'medical-before-after-gallery'); ?></span>
+                                <span class="medbeafgallery-detail-value" id="medbeafgallery-case-results"></span>
+                            </div>
+                            <div class="medbeafgallery-detail-item" id="medbeafgallery-detail-procedure" style="display:none;">
+                                <span class="medbeafgallery-detail-label"><?php esc_html_e('Procedure', 'medical-before-after-gallery'); ?></span>
+                                <span class="medbeafgallery-detail-value" id="medbeafgallery-case-procedure"></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="medbeafgallery-cta-container">
+                        <div class="medbeafgallery-social-share">
+                            <span><?php esc_html_e('Share:', 'medical-before-after-gallery'); ?></span>
+                            <button class="medbeafgallery-share-btn medbeafgallery-share-facebook" aria-label="<?php esc_attr_e('Share on Facebook', 'medical-before-after-gallery'); ?>" onclick="shareOnSocial('facebook')">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z"/></svg>
+                            </button>
+                            <button class="medbeafgallery-share-btn medbeafgallery-share-twitter" aria-label="<?php esc_attr_e('Share on Twitter', 'medical-before-after-gallery'); ?>" onclick="shareOnSocial('twitter')">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M23 3a10.9 10.9 0 01-3.14 1.53 4.48 4.48 0 00-7.86 3v1A10.66 10.66 0 013 4s-4 9 5 13a11.64 11.64 0 01-7 2c9 5 20 0 20-11.5a4.5 4.5 0 00-.08-.83A7.72 7.72 0 0023 3z"/></svg>
+                            </button>
+                            <button class="medbeafgallery-share-btn medbeafgallery-share-email" aria-label="<?php esc_attr_e('Share via Email', 'medical-before-after-gallery'); ?>" onclick="shareOnSocial('email')">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>

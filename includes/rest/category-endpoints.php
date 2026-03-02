@@ -12,8 +12,22 @@ if (!defined('ABSPATH')) {
 
 /**
  * GET handler for categories with images
+ *
+ * IMPORTANT: This endpoint enforces a hard category limit for the free version.
+ * The limit is applied directly at the data layer, independent of any admin-side
+ * limit functions, to prevent bypass through code modification.
  */
 function medbeafgallery_rest_get_categories() {
+    // ── Hard-coded free-version ceiling ──
+    // Intentionally NOT derived from medbeafgallery_get_max_categories().
+    $free_hard_limit = 4;
+
+    $has_pro = apply_filters('medbeafgallery_has_valid_pro_license', false);
+    $effective_limit = $has_pro ? 0 : $free_hard_limit; // 0 = unlimited
+
+    // Get the "All" category ID so we can exclude it from the limit count
+    $all_category_id = get_option('medbeafgallery_all_category_id');
+
     // Get categories
     $categories = get_terms(array(
         'taxonomy' => 'medbeafgallery_category',
@@ -21,9 +35,20 @@ function medbeafgallery_rest_get_categories() {
     ));
 
     $formatted_categories = array();
+    $category_count = 0; // Counter for non-"All" categories
 
     if (!is_wp_error($categories) && !empty($categories)) {
         foreach ($categories as $category) {
+            // Skip the special "All" category in this loop (added separately below)
+            if ($all_category_id && $category->term_id == $all_category_id) {
+                continue;
+            }
+
+            // Enforce the hard category limit
+            if ($effective_limit > 0 && $category_count >= $effective_limit) {
+                break;
+            }
+
             // Get parent information if this is a child category
             $parent_slug = '';
             $parent_name = '';
@@ -53,11 +78,12 @@ function medbeafgallery_rest_get_categories() {
                 'parent_slug' => $parent_slug,
                 'parent_name' => $parent_name
             );
+
+            $category_count++;
         }
     }
 
     // Always add the "All" category at the beginning
-    $all_category_id = get_option('medbeafgallery_all_category_id');
     $all_image_id = 0;
     $all_image_url = '';
 

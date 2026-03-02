@@ -77,7 +77,22 @@ function medbeafgallery_display_statistics($stats) {
     <div class="medbeafgallery-admin-stats">
         <div class="medbeafgallery-stat-box">
             <h3><?php esc_html_e('Total Cases', 'medical-before-after-gallery'); ?></h3>
-            <span class="medbeafgallery-stat-number"><?php echo esc_html($stats['total_cases']); ?></span>
+            <span class="medbeafgallery-stat-number">
+                <?php
+                $max_cases = medbeafgallery_get_max_cases();
+                if ($max_cases !== -1) {
+                    echo esc_html($stats['total_cases'] . ' / ' . $max_cases);
+                } else {
+                    echo esc_html($stats['total_cases']);
+                }
+                ?>
+            </span>
+            <?php if ($max_cases !== -1 && $stats['total_cases'] >= $max_cases): ?>
+                <p class="medbeafgallery-stat-limit" style="color: #d63638; font-size: 12px; margin: 4px 0;">
+                    <?php esc_html_e('Limit reached', 'medical-before-after-gallery'); ?> — 
+                    <a href="https://medicalbeforeaftergallery.com/" target="_blank"><?php esc_html_e('Upgrade to Pro', 'medical-before-after-gallery'); ?></a>
+                </p>
+            <?php endif; ?>
             <a href="<?php echo esc_url(admin_url('edit.php?post_type=medbeafgallery_case')); ?>" class="medbeafgallery-stat-link">
                 <?php esc_html_e('View All', 'medical-before-after-gallery'); ?> →
             </a>
@@ -85,7 +100,23 @@ function medbeafgallery_display_statistics($stats) {
 
         <div class="medbeafgallery-stat-box">
             <h3><?php esc_html_e('Categories', 'medical-before-after-gallery'); ?></h3>
-            <span class="medbeafgallery-stat-number"><?php echo esc_html($stats['total_categories']); ?></span>
+            <span class="medbeafgallery-stat-number">
+                <?php
+                $max_categories = medbeafgallery_get_max_categories();
+                $cat_count = function_exists('medbeafgallery_get_category_count') ? medbeafgallery_get_category_count() : $stats['total_categories'];
+                if ($max_categories !== -1) {
+                    echo esc_html($cat_count . ' / ' . $max_categories);
+                } else {
+                    echo esc_html($stats['total_categories']);
+                }
+                ?>
+            </span>
+            <?php if ($max_categories !== -1 && $cat_count >= $max_categories): ?>
+                <p class="medbeafgallery-stat-limit" style="color: #d63638; font-size: 12px; margin: 4px 0;">
+                    <?php esc_html_e('Limit reached', 'medical-before-after-gallery'); ?> — 
+                    <a href="https://medicalbeforeaftergallery.com/" target="_blank"><?php esc_html_e('Upgrade to Pro', 'medical-before-after-gallery'); ?></a>
+                </p>
+            <?php endif; ?>
             <a href="<?php echo esc_url(admin_url('edit-tags.php?taxonomy=medbeafgallery_category&post_type=medbeafgallery_case')); ?>" class="medbeafgallery-stat-link">
                 <?php esc_html_e('Manage', 'medical-before-after-gallery'); ?> →
             </a>

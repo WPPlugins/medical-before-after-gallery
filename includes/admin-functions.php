@@ -32,8 +32,8 @@ function medbeafgallery_admin_enqueue_scripts($hook) {
         call_user_func('error_log', 'Medical Before After Gallery: Current screen: ' . ($current_screen ? $current_screen->post_type : 'none'));
     }
 
-    // Register admin CSS
-    wp_register_style('medbeafgallery-admin-css', MEDBEAFGALLERY_URL . 'admin/css/admin-style.css', array(), MEDBEAFGALLERY_VERSION);
+    // Register admin CSS with cache busting
+    wp_register_style('medbeafgallery-admin-css', MEDBEAFGALLERY_URL . 'admin/css/admin-style.css', array(), MEDBEAFGALLERY_VERSION . '.' . time());
     wp_enqueue_style('medbeafgallery-admin-css');
 
     // Add the WordPress color picker

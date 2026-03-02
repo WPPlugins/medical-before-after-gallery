@@ -678,13 +678,35 @@
   background: white;
   border-radius: 8px;
   width: 90%;
-  max-width: 800px;
-  max-height: 650px;
+  max-width: 1200px;
+  max-height: 90vh;
   overflow: hidden;
   position: relative;
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
   display: flex;
   flex-direction: column;
+}
+
+/* Tablet modal */
+@media (min-width: 768px) and (max-width: 991px) {
+  .medbeafgallery-modal-content {
+    width: 95%;
+    max-height: 95vh;
+    height: 95vh;
+    overflow: hidden;
+  }
+}
+
+/* Mobile modal - full screen */
+@media (max-width: 767px) {
+  .medbeafgallery-modal-content {
+    width: 100%;
+    max-width: 100%;
+    max-height: 100dvh;
+    height: 100dvh;
+    border-radius: 0;
+    overflow: hidden;
+  }
 }
 
 /* Modal Header */
@@ -697,6 +719,7 @@
   background-color: #f9fafb;
   gap: 15px;
   position: relative;
+  flex-shrink: 0;
 }
 
 .medbeafgallery-modal-header h2 {
@@ -770,6 +793,7 @@
   flex-direction: column;
   flex-grow: 1;
   overflow: auto;
+  min-height: 0;
 }
 #medbeafgallery-case-description {
   max-height: 300px;
@@ -845,11 +869,21 @@
   }
 }
 
-@media (max-width: 991px) {
+@media (min-width: 768px) and (max-width: 991px) {
   .medbeafgallery-comparison-container {
     width: 100%;
-    height: auto;
-    aspect-ratio: 1/1; /* Square aspect ratio on mobile */
+    min-height: 60vh;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 767px) {
+  .medbeafgallery-comparison-container {
+    width: 100%;
+    min-height: 50vh;
+    overflow: hidden;
+    flex-shrink: 0;
   }
 }
 
@@ -873,45 +907,21 @@
     max-height: 100%;
     aspect-ratio: auto;
   }
-
-  /* Optimize image size based on screen height */
-  @media (min-height: 800px) {
-    .medbeafgallery-before-after-wrapper {
-      max-width: 80%;
-      margin: 0 auto;
-    }
-  }
-
-  @media (min-height: 1000px) {
-    .medbeafgallery-before-after-wrapper {
-      max-width: 70%;
-      margin: 0 auto;
-    }
-  }
-
-  @media (min-height: 1200px) {
-    .medbeafgallery-before-after-wrapper {
-      max-width: 60%;
-      margin: 0 auto;
-    }
-  }
 }
 
 @media (max-width: 991px) {
   .medbeafgallery-before-after-wrapper {
     width: 100%;
-    height: 100%;
-    aspect-ratio: 1/1;
+    height: auto;
+    min-height: 200px;
   }
 }
 
 .medbeafgallery-before-img,
 .medbeafgallery-after-img {
-  position: absolute;
   width: 100%;
-  height: 100%;
+  height: auto;
   object-fit: contain;
-  max-height: calc(90vh - 180px); /* Subtract header and footer heights */
 }
 
 @media (min-width: 992px) {
@@ -929,10 +939,7 @@
   }
 }
 
-.medbeafgallery-after-img {
-  clip-path: inset(0 0 0 50%);
-  transition: clip-path 0.3s ease;
-}
+/* clip-path handled by Cocoen slider */
 
 /* Labels */
 .medbeafgallery-labels {
@@ -1192,6 +1199,7 @@
 }
 
 /* Modal Navigation */
+/* Modal Navigation - fixed footer */
 .medbeafgallery-modal-nav {
   padding: 15px 25px;
   background: linear-gradient(to top, rgba(249, 250, 251, 1), rgba(249, 250, 251, 0.95));
@@ -1199,6 +1207,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-shrink: 0;
 }
 
 /* New navigation container */
@@ -1408,7 +1417,7 @@
 
 
   .medbeafgallery-modal-body {
-    padding: 20px;
+    padding: 0;
   }
 
   .medbeafgallery-case-details h3 {
@@ -1421,11 +1430,6 @@
     grid-template-columns: 1fr;
   }
 
-  .medbeafgallery-slider-button {
-    width: 30px;
-    height: 30px;
-  }
-
   .medbeafgallery-modal-nav {
     padding: 10px 20px 20px;
   }
@@ -1433,21 +1437,7 @@
 
 
 
-/* Adjust for taller screens to prevent too much black space */
-@media (min-width: 992px) and (min-height: 800px) {
-  .medbeafgallery-before-after-wrapper {
-    max-width: 75%;
-    margin: 0 auto;
-  }
-}
-
-/* Adjust for very tall screens */
-@media (min-width: 992px) and (min-height: 1000px) {
-  .medbeafgallery-before-after-wrapper {
-    max-width: 65%;
-    margin: 0 auto;
-  }
-}
+/* Wrapper constraints removed - images should fill available space */
 
 /* Enhanced Modal Image Container for Better Responsiveness */
 
@@ -1472,12 +1462,23 @@
   }
 }
 
-/* Mobile specific image container */
-@media (max-width: 991px) {
+/* Tablet specific image container */
+@media (min-width: 768px) and (max-width: 991px) {
   .medbeafgallery-comparison-container {
     width: 100%;
-    height: auto;
-    aspect-ratio: 1/1; /* Square aspect ratio on mobile */
+    min-height: 60vh;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+}
+
+/* Mobile specific image container */
+@media (max-width: 767px) {
+  .medbeafgallery-comparison-container {
+    width: 100%;
+    min-height: 50vh;
+    overflow: hidden;
+    flex-shrink: 0;
   }
 }
 
@@ -1498,43 +1499,22 @@
     height: 100%;
     max-height: 100%;
   }
-
-  /* Optimize image size based on screen height */
-  @media (min-height: 800px) {
-    .medbeafgallery-before-after-wrapper {
-      max-width: 80%;
-      margin: 0 auto;
-    }
-  }
-
-  @media (min-height: 1000px) {
-    .medbeafgallery-before-after-wrapper {
-      max-width: 70%;
-      margin: 0 auto;
-    }
-  }
-
-  @media (min-height: 1200px) {
-    .medbeafgallery-before-after-wrapper {
-      max-width: 60%;
-      margin: 0 auto;
-    }
-  }
 }
 
 /* Mobile specific wrapper */
 @media (max-width: 991px) {
   .medbeafgallery-before-after-wrapper {
     width: 100%;
-    height: 100%;
-    aspect-ratio: 1/1;
+    height: auto;
+    min-height: 200px;
   }
 }
 
 /* Before and after images - shared styles */
 .medbeafgallery-before-img,
 .medbeafgallery-after-img {
-  position: absolute;
+  width: 100%;
+  height: auto;
   object-fit: contain;
 }
 
@@ -1559,11 +1539,7 @@
   }
 }
 
-/* After image clip path */
-.medbeafgallery-after-img {
-  clip-path: inset(0 0 0 50%);
-  transition: clip-path 0.3s ease;
-}
+/* After image clip-path handled by Cocoen slider */
 
 /* Fix modal body height for proper overflow */
 @media (min-width: 992px) {
@@ -1584,7 +1560,8 @@
   .medbeafgallery-modal-body {
     flex-direction: column;
     overflow-y: auto;
-    max-height: calc(90vh - 140px);
+    flex: 1;
+    min-height: 0;
   }
 
   .medbeafgallery-case-details {
@@ -1593,66 +1570,64 @@
   }
 }
 
-/* Slider handle styles */
-.medbeafgallery-slider-handle {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  height: 100%;
-  width: 2px;
-  transform: translateX(-50%);
-  cursor: col-resize;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: left 0.3s ease;
-  z-index: 10;
+/* Slider handle styles - handled by Cocoen library */
+
+/* Cocoen before-after slider integration */
+.medbeafgallery-before-after-wrapper cocoen-component {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  cursor: ew-resize;
 }
 
-.medbeafgallery-slider-line {
-  position: absolute;
-  height: 100%;
-  width: 2px;
-  background: white;
-  box-shadow: 0 0 3px rgba(0, 0, 0, 0.5);
+.medbeafgallery-before-after-wrapper .cocoen {
+  width: 100%;
 }
 
-.medbeafgallery-slider-button {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.2s ease;
+/* Style the Cocoen drag handle via ::part */
+.medbeafgallery-before-after-wrapper cocoen-component::part(drag) {
+  background: rgba(255, 255, 255, 0.9);
+  width: 3px;
 }
 
-.medbeafgallery-slider-button:hover {
-  transform: scale(1.1);
-}
-
-.medbeafgallery-slider-button svg {
-  width: 10px;
-  height: 10px;
-  color: white;
-}
-
-/* Make sure slider doesn't get hidden */
-.view-before .medbeafgallery-slider-handle,
-.view-after .medbeafgallery-slider-handle {
+/* Standalone images for before-only / after-only view modes */
+.medbeafgallery-standalone-before,
+.medbeafgallery-standalone-after {
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+  object-fit: contain;
   display: none;
 }
 
-.view-split .medbeafgallery-slider-handle {
-  display: flex;
+/* Hide Cocoen in before/after only modes */
+.view-before cocoen-component,
+.view-after cocoen-component {
+  display: none !important;
+}
+
+.view-before .medbeafgallery-standalone-before {
+  display: block !important;
+}
+
+.view-after .medbeafgallery-standalone-after {
+  display: block !important;
+}
+
+.view-split cocoen-component {
+  display: block !important;
+}
+
+.view-split .medbeafgallery-standalone-before,
+.view-split .medbeafgallery-standalone-after {
+  display: none !important;
 }
 
 /* Mobile specific slider adjustments */
 @media (max-width: 767px) {
-  .medbeafgallery-slider-button {
-    width: 36px;
-    height: 36px;
+  .medbeafgallery-before-after-wrapper cocoen-component::part(drag) {
+    width: 2px;
   }
 }
 
@@ -1678,7 +1653,9 @@
 
 /* Show only active wrapper */
 .medbeafgallery-before-after-wrapper.active {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* Image Pairs Navigation */
@@ -1755,7 +1732,8 @@
 }
 
 /* Image Pair Info/Description */
-.medbeafgallery-pair-info {
+.medbeafgallery-pair-info,
+.medbeafgallery-pair-description {
   position: absolute;
   top: 15px;
   right: 15px;
@@ -1838,23 +1816,7 @@
   animation: fadePairIn 0.3s ease forwards;
 }
 
-/* Ensure each image pair's slider works independently */
-.medbeafgallery-before-after-wrapper .medbeafgallery-slider-handle {
-  z-index: 15;
-}
-
-/* Adjustments for multiple sliders - so every slider gets proper z-index */
-.medbeafgallery-before-after-wrapper:nth-child(1) .medbeafgallery-slider-handle {
-  z-index: 15;
-}
-
-.medbeafgallery-before-after-wrapper:nth-child(2) .medbeafgallery-slider-handle {
-  z-index: 15;
-}
-
-.medbeafgallery-before-after-wrapper:nth-child(3) .medbeafgallery-slider-handle {
-  z-index: 15;
-}
+/* Cocoen handles its own z-indexing for slider elements */
 
 /* Hide view mode controls when there are no images */
 .medbeafgallery-image-controls.no-images {
@@ -2327,4 +2289,75 @@ html, body {
   max-width: 100%;
   height: auto;
   margin: 1em 0;
+}
+
+/* Active Filter Tags */
+.medbeafgallery-active-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 0;
+  margin-bottom: 10px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.medbeafgallery-filter-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1;
+}
+
+.medbeafgallery-filter-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  background: var(--medbeafgallery-primary-10, #eef2ff);
+  color: var(--medbeafgallery-primary-solid, #4338ca);
+  border: 1px solid var(--medbeafgallery-primary-20, #c7d2fe);
+  border-radius: 9999px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  transition: all 0.2s;
+}
+
+.medbeafgallery-filter-tag:hover {
+  background: var(--medbeafgallery-primary-20, #e0e7ff);
+}
+
+.medbeafgallery-filter-tag-remove {
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  opacity: 0.6;
+  transition: opacity 0.2s;
+  margin-left: 2px;
+}
+
+.medbeafgallery-filter-tag-remove:hover {
+  opacity: 1;
+}
+
+.medbeafgallery-clear-filters {
+  all: unset;
+  padding: 5px 14px;
+  background: transparent;
+  color: #6b7280;
+  border: 1px solid #d1d5db;
+  border-radius: 9999px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.medbeafgallery-clear-filters:hover {
+  background: #f3f4f6;
+  color: #374151;
+  border-color: #9ca3af;
 }
