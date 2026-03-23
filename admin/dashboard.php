@@ -49,6 +49,8 @@ function medbeafgallery_admin_page() {
     $settings = get_option('medbeafgallery_settings', array(
         'cropping_enabled' => false,
         'cropping_size' => '300',
+        'cropping_width' => '300',
+        'cropping_height' => '300',
         'gallery_primary_color' => '#3498db',
         'category_display_mode' => 'grid'
     ));
@@ -142,6 +144,9 @@ function medbeafgallery_process_settings() {
         $settings['cropping_enabled'] = isset($_POST['cropping_enabled']) ? true : false;
         $settings['cropping_size'] = isset($_POST['cropping_size']) ? absint($_POST['cropping_size']) : 800;
         $settings['cropping_size'] = max(300, min(2000, $settings['cropping_size']));
+        $fallback = $settings['cropping_size'];
+        $settings['cropping_width']  = isset($_POST['cropping_width'])  ? max(1, min(4000, absint($_POST['cropping_width'])))  : $fallback;
+        $settings['cropping_height'] = isset($_POST['cropping_height']) ? max(1, min(4000, absint($_POST['cropping_height']))) : $fallback;
 
         // Design settings - Support both hex colors and gradients
         $gallery_color = isset($_POST['gallery_primary_color']) ? sanitize_text_field(wp_unslash($_POST['gallery_primary_color'])) : '#3498db';
@@ -194,10 +199,15 @@ function medbeafgallery_display_settings_form_main($settings) {
         // Default cropping settings
         'cropping_enabled' => false,
         'cropping_size' => '300',
+        'cropping_width' => '',
+        'cropping_height' => '',
         // Default design settings
         'gallery_primary_color' => '#3498db',
         'category_display_mode' => 'grid'
     ));
+    // Fallback: if width/height are empty, derive from legacy cropping_size
+    if ( empty($settings['cropping_width']) )  { $settings['cropping_width']  = $settings['cropping_size']; }
+    if ( empty($settings['cropping_height']) ) { $settings['cropping_height'] = $settings['cropping_size']; }
     ?>
     <div class="medbeafgallery-admin-box medbeafgallery-settings-form">
         <h2><?php esc_html_e('Gallery Settings', 'medical-before-after-gallery'); ?></h2>
@@ -219,10 +229,17 @@ function medbeafgallery_display_settings_form_main($settings) {
                     </td>
                 </tr>
                 <tr>
-                    <th scope="row"><?php esc_html_e('Cropping Size', 'medical-before-after-gallery'); ?></th>
+                    <th scope="row"><?php esc_html_e('Crop Width', 'medical-before-after-gallery'); ?></th>
                     <td>
-                        <input type="number" name="cropping_size" id="cropping_size" min="300" max="2000" step="50" value="<?php echo esc_attr($settings['cropping_size']); ?>" class="small-text"> px
-                        <p class="description"><?php esc_html_e('Output size for cropped images (width = height for square aspect ratio). Minimum 300px, maximum 2000px.', 'medical-before-after-gallery'); ?></p>
+                        <input type="number" name="cropping_width" id="cropping_width" min="1" max="4000" step="1" value="<?php echo esc_attr($settings['cropping_width']); ?>" class="small-text"> px
+                        <p class="description"><?php esc_html_e('Output width for cropped images in pixels.', 'medical-before-after-gallery'); ?></p>
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="row"><?php esc_html_e('Crop Height', 'medical-before-after-gallery'); ?></th>
+                    <td>
+                        <input type="number" name="cropping_height" id="cropping_height" min="1" max="4000" step="1" value="<?php echo esc_attr($settings['cropping_height']); ?>" class="small-text"> px
+                        <p class="description"><?php esc_html_e('Output height for cropped images in pixels.', 'medical-before-after-gallery'); ?></p>
                     </td>
                 </tr>
             </table>

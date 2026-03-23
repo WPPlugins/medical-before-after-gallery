@@ -80,12 +80,19 @@ function medbeafgallery_admin_enqueue_scripts($hook) {
     }
     wp_register_script('medbeafgallery-admin-js', MEDBEAFGALLERY_URL . 'admin/js/admin-script.js', $admin_deps, MEDBEAFGALLERY_VERSION . '.' . time(), true);
 
+    // Derive per-axis crop dimensions with fallback to legacy cropping_size
+    $crop_fallback = absint( $settings['cropping_size'] ?? 800 ) ?: 800;
+    $crop_width  = ! empty( $settings['cropping_width'] )  ? absint( $settings['cropping_width'] )  : $crop_fallback;
+    $crop_height = ! empty( $settings['cropping_height'] ) ? absint( $settings['cropping_height'] ) : $crop_fallback;
+
     // Create localization data
     $admin_data = array(
         'ajax_url' => admin_url('admin-ajax.php'),
         'nonce' => wp_create_nonce('medbeafgallery_admin_nonce'),
         'cropping_enabled' => !empty($settings['cropping_enabled']) ? 1 : 0,
-        'cropping_size' => absint($settings['cropping_size']),
+        'cropping_size' => $crop_fallback,
+        'cropping_width' => $crop_width,
+        'cropping_height' => $crop_height,
         'crop_enabled' => !empty($settings['crop_enabled']) ? 1 : 0,
         'i18n' => array(
             'confirm_delete' => esc_html__('Are you sure you want to delete this item? This cannot be undone.', 'medical-before-after-gallery'),

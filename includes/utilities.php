@@ -244,6 +244,8 @@ class MedBeAfGallerySettings {
         'consultation_text' => 'Schedule a Consultation',
         'cropping_enabled' => true,
         'cropping_size' => 800,
+        'cropping_width' => 800,
+        'cropping_height' => 800,
         'gallery_primary_color' => '#2563eb'
     );
 

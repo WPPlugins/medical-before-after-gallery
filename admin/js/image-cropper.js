@@ -149,13 +149,15 @@
             }
 
             try {
-                // Get cropping size from settings, default to square
-                const cropSize = medbeafgalleryAdmin.cropping_size || 800;
-                debug('Using crop size: ' + cropSize + 'px');
+                // Get per-axis crop dimensions; fall back to legacy cropping_size for existing installs
+                const cropFallback = medbeafgalleryAdmin.cropping_size || 800;
+                const cropWidth  = medbeafgalleryAdmin.cropping_width  || cropFallback;
+                const cropHeight = medbeafgalleryAdmin.cropping_height || cropFallback;
+                debug('Using crop size: ' + cropWidth + 'x' + cropHeight + 'px');
 
-                // Initialize Cropper with square aspect ratio
+                // Initialize Cropper with aspect ratio derived from width/height
                 activeCropper = new Cropper(img[0], {
-                    aspectRatio: 1, // Force square aspect ratio
+                    aspectRatio: cropWidth / cropHeight,
                     viewMode: 1,
                     autoCropArea: 0.9,
                     zoomable: true,
@@ -210,13 +212,15 @@
         applyButton.prop('disabled', true).text('Processing...');
 
         try {
-            // Get cropped canvas
-            const cropSize = medbeafgalleryAdmin && medbeafgalleryAdmin.cropping_size ? medbeafgalleryAdmin.cropping_size : 800;
-            debug('Creating cropped canvas with size: ' + cropSize);
+            // Get per-axis crop dimensions; fall back to legacy cropping_size for existing installs
+            const cropFallback = medbeafgalleryAdmin && medbeafgalleryAdmin.cropping_size ? medbeafgalleryAdmin.cropping_size : 800;
+            const cropWidth  = medbeafgalleryAdmin && medbeafgalleryAdmin.cropping_width  ? medbeafgalleryAdmin.cropping_width  : cropFallback;
+            const cropHeight = medbeafgalleryAdmin && medbeafgalleryAdmin.cropping_height ? medbeafgalleryAdmin.cropping_height : cropFallback;
+            debug('Creating cropped canvas with size: ' + cropWidth + 'x' + cropHeight);
 
             const canvas = activeCropper.getCroppedCanvas({
-                width: cropSize,
-                height: cropSize,
+                width: cropWidth,
+                height: cropHeight,
                 imageSmoothingEnabled: true,
                 imageSmoothingQuality: 'high'
             });
