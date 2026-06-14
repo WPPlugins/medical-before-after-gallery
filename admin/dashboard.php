@@ -48,11 +48,11 @@ function medbeafgallery_admin_page() {
     // Get current settings
     $settings = get_option('medbeafgallery_settings', array(
         'cropping_enabled' => false,
-        'cropping_size' => '300',
-        'cropping_width' => '300',
-        'cropping_height' => '300',
+        'cropping_size' => '800',
+        'cropping_width' => '800',
+        'cropping_height' => '600',
         'gallery_primary_color' => '#3498db',
-        'category_display_mode' => 'grid'
+        'category_display_mode' => 'carousel'
     ));
     ?>
     <div class="wrap medbeafgallery-admin-wrap">
@@ -66,13 +66,13 @@ function medbeafgallery_admin_page() {
                     <span class="dashicons dashicons-star-filled"></span>
                 </div>
                 <div class="header-cta-text">
-                    <strong><?php esc_html_e('Upgrade to Pro for just $10', 'medical-before-after-gallery'); ?></strong>
+                    <strong><?php esc_html_e('Upgrade to the Pro Add-on', 'medical-before-after-gallery'); ?></strong>
                     <span><?php esc_html_e('One-time payment • Lifetime access • Unlimited cases', 'medical-before-after-gallery'); ?></span>
                 </div>
                 <div class="header-cta-button">
                     <a href="https://medicalbeforeaftergallery.com/" target="_blank" class="button button-primary">
                         <span class="dashicons dashicons-cart"></span>
-                        <?php esc_html_e('Get Pro - $10', 'medical-before-after-gallery'); ?>
+                        <?php esc_html_e('Get the Pro Add-on', 'medical-before-after-gallery'); ?>
                     </a>
                 </div>
             </div>
@@ -159,7 +159,8 @@ function medbeafgallery_process_settings() {
             // For regular colors, ensure it's a valid hex color
             $settings['gallery_primary_color'] = sanitize_hex_color($gallery_color) ?: '#3498db';
         }
-        $settings['category_display_mode'] = isset($_POST['category_display_mode']) && in_array($_POST['category_display_mode'], ['grid', 'carousel']) ? sanitize_text_field(wp_unslash($_POST['category_display_mode'])) : 'grid';
+        // Category Display setting was removed from the UI — always use the carousel-with-navigation layout.
+        $settings['category_display_mode'] = 'carousel';
 
         // Add debug lines for cropping settings
         if (defined('WP_DEBUG') && WP_DEBUG && defined('WP_DEBUG_LOG') && WP_DEBUG_LOG) {
@@ -198,16 +199,16 @@ function medbeafgallery_display_settings_form_main($settings) {
     $settings = wp_parse_args($settings, array(
         // Default cropping settings
         'cropping_enabled' => false,
-        'cropping_size' => '300',
+        'cropping_size' => '800',
         'cropping_width' => '',
         'cropping_height' => '',
         // Default design settings
         'gallery_primary_color' => '#3498db',
-        'category_display_mode' => 'grid'
+        'category_display_mode' => 'carousel'
     ));
-    // Fallback: if width/height are empty, derive from legacy cropping_size
-    if ( empty($settings['cropping_width']) )  { $settings['cropping_width']  = $settings['cropping_size']; }
-    if ( empty($settings['cropping_height']) ) { $settings['cropping_height'] = $settings['cropping_size']; }
+    // Fallback: if width/height are empty, default to 800 × 600
+    if ( empty($settings['cropping_width']) )  { $settings['cropping_width']  = '800'; }
+    if ( empty($settings['cropping_height']) ) { $settings['cropping_height'] = '600'; }
     ?>
     <div class="medbeafgallery-admin-box medbeafgallery-settings-form">
         <h2><?php esc_html_e('Gallery Settings', 'medical-before-after-gallery'); ?></h2>
@@ -223,19 +224,19 @@ function medbeafgallery_display_settings_form_main($settings) {
                     <td>
                         <label for="cropping_enabled">
                             <input type="checkbox" name="cropping_enabled" id="cropping_enabled" value="1" <?php checked(!empty($settings['cropping_enabled'])); ?>>
-                            <?php esc_html_e('Enable square image cropping for before/after images', 'medical-before-after-gallery'); ?>
+                            <?php esc_html_e('Enable image cropping for before/after images', 'medical-before-after-gallery'); ?>
                         </label>
-                        <p class="description"><?php esc_html_e('This will provide a cropping interface when uploading images.', 'medical-before-after-gallery'); ?></p>
+                        <p class="description"><?php esc_html_e('Shows a cropping tool on upload and saves every before/after image at the exact Crop Width × Crop Height below, so both images stay the same size and line up in the comparison slider (originals are never changed). Leave this off only if you always upload the before and after at identical dimensions — mismatched sizes can misalign the slider.', 'medical-before-after-gallery'); ?></p>
                     </td>
                 </tr>
-                <tr>
+                <tr class="medbeafgallery-crop-size-row">
                     <th scope="row"><?php esc_html_e('Crop Width', 'medical-before-after-gallery'); ?></th>
                     <td>
                         <input type="number" name="cropping_width" id="cropping_width" min="1" max="4000" step="1" value="<?php echo esc_attr($settings['cropping_width']); ?>" class="small-text"> px
                         <p class="description"><?php esc_html_e('Output width for cropped images in pixels.', 'medical-before-after-gallery'); ?></p>
                     </td>
                 </tr>
-                <tr>
+                <tr class="medbeafgallery-crop-size-row">
                     <th scope="row"><?php esc_html_e('Crop Height', 'medical-before-after-gallery'); ?></th>
                     <td>
                         <input type="number" name="cropping_height" id="cropping_height" min="1" max="4000" step="1" value="<?php echo esc_attr($settings['cropping_height']); ?>" class="small-text"> px
@@ -243,6 +244,26 @@ function medbeafgallery_display_settings_form_main($settings) {
                     </td>
                 </tr>
             </table>
+            <script>
+            (function () {
+                // Scope to THIS form copy, not the whole document. The Pro plugin
+                // renders this settings form twice (free area + Pro tab) and then
+                // removes the free copy, so getElementById() would bind to the
+                // wrong (soon-removed) checkbox. currentScript keeps us local.
+                var current = document.currentScript;
+                var scope = current ? (current.closest('form') || current.parentNode) : document;
+                var toggle = scope.querySelector('input[name="cropping_enabled"]');
+                var rows = scope.querySelectorAll('.medbeafgallery-crop-size-row');
+                if (!toggle || !rows.length) { return; }
+                function sync() {
+                    for (var i = 0; i < rows.length; i++) {
+                        rows[i].style.display = toggle.checked ? '' : 'none';
+                    }
+                }
+                toggle.addEventListener('change', sync);
+                sync();
+            })();
+            </script>
 
             <hr>
 
@@ -282,20 +303,7 @@ function medbeafgallery_display_settings_form_main($settings) {
                         </p>
                     </td>
                 </tr>
-                <tr>
-                    <th scope="row">
-                        <label for="category_display_mode"><?php esc_html_e('Category Display', 'medical-before-after-gallery'); ?></label>
-                    </th>
-                    <td>
-                        <select name="category_display_mode" id="category_display_mode" class="regular-text">
-                            <option value="grid" <?php selected($settings['category_display_mode'] ?? 'grid', 'grid'); ?>><?php esc_html_e('Grid Layout', 'medical-before-after-gallery'); ?></option>
-                            <option value="carousel" <?php selected($settings['category_display_mode'] ?? 'grid', 'carousel'); ?>><?php esc_html_e('Carousel with Navigation', 'medical-before-after-gallery'); ?></option>
-                        </select>
-                        <p class="description">
-                            <?php esc_html_e('Choose how categories are displayed. Grid shows all categories at once, while Carousel displays them with navigation arrows when there are many items.', 'medical-before-after-gallery'); ?>
-                        </p>
-                    </td>
-                </tr>
+                <?php /* Category Display setting removed — the gallery always uses "Carousel with Navigation". */ ?>
             </table>
 
             <p class="submit">
@@ -344,8 +352,8 @@ function medbeafgallery_display_pro_promo_banner() {
                 <span class="dashicons dashicons-star-filled"></span>
             </div>
             <div class="promo-text">
-                <h2><?php esc_html_e('Upgrade to Pro - One-Time Payment, Lifetime Access!', 'medical-before-after-gallery'); ?></h2>
-                <p class="promo-tagline"><?php esc_html_e('Unlock unlimited cases, advanced filtering, watermarking, and more for just $10 - Pay once, use forever!', 'medical-before-after-gallery'); ?></p>
+                <h2><?php esc_html_e('Upgrade to the Pro Add-on - One-Time Payment, Lifetime Access!', 'medical-before-after-gallery'); ?></h2>
+                <p class="promo-tagline"><?php esc_html_e('Unlock unlimited cases, advanced filtering, watermarking, and more — pay once, use forever!', 'medical-before-after-gallery'); ?></p>
                 <ul class="promo-features">
                     <li><span class="dashicons dashicons-yes-alt"></span> <?php esc_html_e('Unlimited Cases & Categories', 'medical-before-after-gallery'); ?></li>
                     <li><span class="dashicons dashicons-yes-alt"></span> <?php esc_html_e('Advanced Filtering Options', 'medical-before-after-gallery'); ?></li>
@@ -355,19 +363,37 @@ function medbeafgallery_display_pro_promo_banner() {
             </div>
             <div class="promo-cta">
                 <div class="promo-price">
-                    <span class="price-currency">$</span>
-                    <span class="price-amount">10</span>
-                    <span class="price-period"><?php esc_html_e('one-time', 'medical-before-after-gallery'); ?></span>
+                    <span class="price-amount" style="font-size:22px;font-weight:800;"><?php esc_html_e('Pro Add-on', 'medical-before-after-gallery'); ?></span>
+                    <span class="price-period"><?php esc_html_e('one-time · lifetime', 'medical-before-after-gallery'); ?></span>
                 </div>
                 <a href="https://medicalbeforeaftergallery.com/" target="_blank" class="button button-primary button-hero">
                     <span class="dashicons dashicons-cart"></span>
-                    <?php esc_html_e('Get Pro Now - $10', 'medical-before-after-gallery'); ?>
+                    <?php esc_html_e('Get the Pro Add-on', 'medical-before-after-gallery'); ?>
                 </a>
                 <p class="promo-guarantee">
                     <span class="dashicons dashicons-shield-alt"></span>
                     <?php esc_html_e('30-Day Money-Back Guarantee', 'medical-before-after-gallery'); ?>
                 </p>
             </div>
+        </div>
+    </div>
+    <?php
+}
+
+/**
+ * Output the standard "locked" overlay used on Pro feature teasers.
+ * Price-free CTA — the price lives on the website, not in the plugin UI.
+ */
+function medbeafgallery_pro_lock_overlay() {
+    ?>
+    <div class="medbeafgallery-pro-overlay">
+        <div class="medbeafgallery-pro-overlay-content">
+            <span class="dashicons dashicons-lock"></span>
+            <p><?php esc_html_e('This feature is available in the Pro Add-on', 'medical-before-after-gallery'); ?></p>
+            <p class="pro-price-small"><strong><?php esc_html_e('One-time payment · Lifetime access', 'medical-before-after-gallery'); ?></strong></p>
+            <a href="https://medicalbeforeaftergallery.com/#pricing" target="_blank" class="button button-primary">
+                <?php esc_html_e('Get the Pro Add-on', 'medical-before-after-gallery'); ?>
+            </a>
         </div>
     </div>
     <?php
@@ -390,16 +416,7 @@ function medbeafgallery_display_pro_features() {
         </div>
         <p class="medbeafgallery-pro-description"><?php esc_html_e('Generate shortcodes for category carousel display.', 'medical-before-after-gallery'); ?></p>
         
-        <div class="medbeafgallery-pro-overlay">
-            <div class="medbeafgallery-pro-overlay-content">
-                <span class="dashicons dashicons-lock"></span>
-                <p><?php esc_html_e('This feature is available in PRO version', 'medical-before-after-gallery'); ?></p>
-                <p class="pro-price-small"><strong><?php esc_html_e('Just $10 - One-Time Payment', 'medical-before-after-gallery'); ?></strong></p>
-                <a href="https://medicalbeforeaftergallery.com/#pricing" target="_blank" class="button button-primary">
-                    <?php esc_html_e('Upgrade to PRO - $10', 'medical-before-after-gallery'); ?>
-                </a>
-            </div>
-        </div>
+        <?php medbeafgallery_pro_lock_overlay(); ?>
 
         <div class="medbeafgallery-pro-content">
             <h3><?php esc_html_e('Category Carousel', 'medical-before-after-gallery'); ?></h3>
@@ -482,16 +499,7 @@ function medbeafgallery_display_pro_features() {
             </span>
         </div>
 
-        <div class="medbeafgallery-pro-overlay">
-            <div class="medbeafgallery-pro-overlay-content">
-                <span class="dashicons dashicons-lock"></span>
-                <p><?php esc_html_e('This feature is available in PRO version', 'medical-before-after-gallery'); ?></p>
-                <p class="pro-price-small"><strong><?php esc_html_e('Just $10 - One-Time Payment', 'medical-before-after-gallery'); ?></strong></p>
-                <a href="https://medicalbeforeaftergallery.com/#pricing" target="_blank" class="button button-primary">
-                    <?php esc_html_e('Upgrade to PRO - $10', 'medical-before-after-gallery'); ?>
-                </a>
-            </div>
-        </div>
+        <?php medbeafgallery_pro_lock_overlay(); ?>
 
         <div class="medbeafgallery-pro-content">
             <div class="notice notice-success inline">
@@ -567,16 +575,7 @@ function medbeafgallery_display_pro_features() {
             </span>
         </div>
 
-        <div class="medbeafgallery-pro-overlay">
-            <div class="medbeafgallery-pro-overlay-content">
-                <span class="dashicons dashicons-lock"></span>
-                <p><?php esc_html_e('This feature is available in PRO version', 'medical-before-after-gallery'); ?></p>
-                <p class="pro-price-small"><strong><?php esc_html_e('Just $10 - One-Time Payment', 'medical-before-after-gallery'); ?></strong></p>
-                <a href="https://medicalbeforeaftergallery.com/#pricing" target="_blank" class="button button-primary">
-                    <?php esc_html_e('Upgrade to PRO - $10', 'medical-before-after-gallery'); ?>
-                </a>
-            </div>
-        </div>
+        <?php medbeafgallery_pro_lock_overlay(); ?>
 
         <div class="medbeafgallery-pro-content">
             <table class="form-table medbeafgallery-pro-disabled">
@@ -611,6 +610,193 @@ function medbeafgallery_display_pro_features() {
                         <input type="checkbox" disabled>
                         <?php esc_html_e('Hide sidebar with filters', 'medical-before-after-gallery'); ?>
                         <p class="description"><?php esc_html_e('When enabled, the sidebar with gender, age, and other filters will be hidden from the gallery view.', 'medical-before-after-gallery'); ?></p>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <!-- Layout & Appearance (PRO) -->
+    <?php if ( ! apply_filters( 'medbeafgallery_has_valid_pro_license', false ) ) : ?>
+    <div class="medbeafgallery-admin-box medbeafgallery-pro-feature-box">
+        <div class="medbeafgallery-pro-header">
+            <h2><?php esc_html_e('Layout & Appearance', 'medical-before-after-gallery'); ?></h2>
+            <span class="medbeafgallery-pro-badge">
+                <span class="dashicons dashicons-lock"></span> PRO
+            </span>
+        </div>
+        <p class="medbeafgallery-pro-description"><?php esc_html_e('Switch to a masonry layout, enable dark mode, and fine-tune the grid.', 'medical-before-after-gallery'); ?></p>
+
+        <?php medbeafgallery_pro_lock_overlay(); ?>
+
+        <div class="medbeafgallery-pro-content">
+            <table class="form-table medbeafgallery-pro-disabled">
+                <tr>
+                    <th scope="row"><?php esc_html_e('Gallery Layout', 'medical-before-after-gallery'); ?></th>
+                    <td>
+                        <select disabled>
+                            <option><?php esc_html_e('Classic grid (with sidebar filters)', 'medical-before-after-gallery'); ?></option>
+                            <option><?php esc_html_e('Masonry cards (filters open on click)', 'medical-before-after-gallery'); ?></option>
+                        </select>
+                        <p class="description"><?php esc_html_e('Choose a classic grid or a Pinterest-style masonry layout with a redesigned case modal.', 'medical-before-after-gallery'); ?></p>
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="row"><?php esc_html_e('Dark Mode', 'medical-before-after-gallery'); ?></th>
+                    <td>
+                        <select disabled>
+                            <option><?php esc_html_e('Off', 'medical-before-after-gallery'); ?></option>
+                            <option><?php esc_html_e('Always on', 'medical-before-after-gallery'); ?></option>
+                            <option><?php esc_html_e('Auto (follow visitor\'s system)', 'medical-before-after-gallery'); ?></option>
+                        </select>
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="row"><?php esc_html_e('Grid Columns', 'medical-before-after-gallery'); ?></th>
+                    <td>
+                        <select disabled>
+                            <option><?php esc_html_e('Auto (responsive)', 'medical-before-after-gallery'); ?></option>
+                            <option>2</option><option>3</option><option>4</option>
+                        </select>
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="row"><?php esc_html_e('Card Aspect Ratio', 'medical-before-after-gallery'); ?></th>
+                    <td>
+                        <select disabled>
+                            <option><?php esc_html_e('Default', 'medical-before-after-gallery'); ?></option>
+                            <option><?php esc_html_e('Square (1:1)', 'medical-before-after-gallery'); ?></option>
+                            <option><?php esc_html_e('Landscape (4:3)', 'medical-before-after-gallery'); ?></option>
+                            <option><?php esc_html_e('Landscape (3:2)', 'medical-before-after-gallery'); ?></option>
+                        </select>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <!-- Search, Sort & Deep-Linking (PRO) -->
+    <?php if ( ! apply_filters( 'medbeafgallery_has_valid_pro_license', false ) ) : ?>
+    <div class="medbeafgallery-admin-box medbeafgallery-pro-feature-box">
+        <div class="medbeafgallery-pro-header">
+            <h2><?php esc_html_e('Search, Sort & Deep-Linking', 'medical-before-after-gallery'); ?></h2>
+            <span class="medbeafgallery-pro-badge">
+                <span class="dashicons dashicons-lock"></span> PRO
+            </span>
+        </div>
+        <p class="medbeafgallery-pro-description"><?php esc_html_e('Let visitors search and sort cases, and share filtered views by URL.', 'medical-before-after-gallery'); ?></p>
+
+        <?php medbeafgallery_pro_lock_overlay(); ?>
+
+        <div class="medbeafgallery-pro-content">
+            <table class="form-table medbeafgallery-pro-disabled">
+                <tr>
+                    <th scope="row"><?php esc_html_e('Search Box', 'medical-before-after-gallery'); ?></th>
+                    <td>
+                        <input type="checkbox" disabled>
+                        <?php esc_html_e('Show a search box on the gallery', 'medical-before-after-gallery'); ?>
+                        <input type="text" class="regular-text" placeholder="<?php esc_attr_e('Search cases…', 'medical-before-after-gallery'); ?>" disabled style="margin-top:6px;display:block;">
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="row"><?php esc_html_e('Sort Control', 'medical-before-after-gallery'); ?></th>
+                    <td>
+                        <input type="checkbox" disabled>
+                        <?php esc_html_e('Show a sort dropdown', 'medical-before-after-gallery'); ?>
+                        <select disabled style="margin-top:6px;display:block;">
+                            <option><?php esc_html_e('Newest first', 'medical-before-after-gallery'); ?></option>
+                            <option><?php esc_html_e('Oldest first', 'medical-before-after-gallery'); ?></option>
+                            <option><?php esc_html_e('Title (A–Z)', 'medical-before-after-gallery'); ?></option>
+                        </select>
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="row"><?php esc_html_e('Deep-Linking', 'medical-before-after-gallery'); ?></th>
+                    <td>
+                        <input type="checkbox" disabled>
+                        <?php esc_html_e('Reflect filters, search and sort in the URL (shareable views)', 'medical-before-after-gallery'); ?>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <!-- Single Case Embed Shortcode (PRO) -->
+    <?php if ( ! apply_filters( 'medbeafgallery_has_valid_pro_license', false ) ) : ?>
+    <div class="medbeafgallery-admin-box medbeafgallery-pro-feature-box">
+        <div class="medbeafgallery-pro-header">
+            <h2><?php esc_html_e('Single Case Embed', 'medical-before-after-gallery'); ?></h2>
+            <span class="medbeafgallery-pro-badge">
+                <span class="dashicons dashicons-lock"></span> PRO
+            </span>
+        </div>
+        <p class="medbeafgallery-pro-description"><?php esc_html_e('Embed one case anywhere with its own before/after viewer and details.', 'medical-before-after-gallery'); ?></p>
+
+        <?php medbeafgallery_pro_lock_overlay(); ?>
+
+        <div class="medbeafgallery-pro-content">
+            <table class="form-table medbeafgallery-pro-disabled">
+                <tr>
+                    <th scope="row"><?php esc_html_e('Case', 'medical-before-after-gallery'); ?></th>
+                    <td>
+                        <select disabled>
+                            <option><?php esc_html_e('Select a published case', 'medical-before-after-gallery'); ?></option>
+                        </select>
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="row"><?php esc_html_e('Show Details', 'medical-before-after-gallery'); ?></th>
+                    <td>
+                        <input type="checkbox" checked disabled>
+                        <?php esc_html_e('Show treatment overview and description', 'medical-before-after-gallery'); ?>
+                    </td>
+                </tr>
+            </table>
+            <div class="medbeafgallery-shortcode-output">
+                <h4><?php esc_html_e('Generated Shortcode:', 'medical-before-after-gallery'); ?></h4>
+                <div class="medbeafgallery-shortcode-display">
+                    <code>[mba_case id="123"]</code>
+                    <button class="button" disabled><?php esc_html_e('Copy', 'medical-before-after-gallery'); ?></button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <!-- Image Annotations / Hotspots (PRO) -->
+    <?php if ( ! apply_filters( 'medbeafgallery_has_valid_pro_license', false ) ) : ?>
+    <div class="medbeafgallery-admin-box medbeafgallery-pro-feature-box">
+        <div class="medbeafgallery-pro-header">
+            <h2><?php esc_html_e('Image Annotations', 'medical-before-after-gallery'); ?></h2>
+            <span class="medbeafgallery-pro-badge">
+                <span class="dashicons dashicons-lock"></span> PRO
+            </span>
+        </div>
+        <p class="medbeafgallery-pro-description"><?php esc_html_e('Drop numbered hotspot markers on your images to point out exactly what changed.', 'medical-before-after-gallery'); ?></p>
+
+        <?php medbeafgallery_pro_lock_overlay(); ?>
+
+        <div class="medbeafgallery-pro-content">
+            <table class="form-table medbeafgallery-pro-disabled">
+                <tr>
+                    <th scope="row"><?php esc_html_e('Marker Title', 'medical-before-after-gallery'); ?></th>
+                    <td><input type="text" class="regular-text" placeholder="<?php esc_attr_e('e.g. Improved jawline definition', 'medical-before-after-gallery'); ?>" disabled></td>
+                </tr>
+                <tr>
+                    <th scope="row"><?php esc_html_e('Note', 'medical-before-after-gallery'); ?></th>
+                    <td><textarea class="regular-text" rows="2" disabled placeholder="<?php esc_attr_e('Optional longer description shown on hover or tap…', 'medical-before-after-gallery'); ?>"></textarea></td>
+                </tr>
+                <tr>
+                    <th scope="row"><?php esc_html_e('Markers', 'medical-before-after-gallery'); ?></th>
+                    <td>
+                        <button type="button" class="button" disabled>
+                            <span class="dashicons dashicons-plus-alt"></span>
+                            <?php esc_html_e('Click image to add a marker', 'medical-before-after-gallery'); ?>
+                        </button>
+                        <p class="description"><?php esc_html_e('Up to 30 markers per image side, on every image pair. Visitors reveal them on hover or tap.', 'medical-before-after-gallery'); ?></p>
                     </td>
                 </tr>
             </table>

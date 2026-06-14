@@ -371,6 +371,8 @@ function medbeafgallery_format_case_data($post_id) {
         'featured' => get_post_meta($post_id, '_medbeafgallery_case_featured', true) === '1',
         // Add backward compatibility fields for JavaScript
         'date' => get_the_date('F j, Y', $post_id),
+        // Machine-readable publish timestamp (GMT Unix) for reliable client-side sorting.
+        'timestamp' => (int) get_post_time('U', true, $post_id),
         'category' => $primary_category['slug'],
         'categoryName' => $primary_category['name'],
         'categoryNames' => $category_names,

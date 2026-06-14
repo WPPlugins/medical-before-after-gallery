@@ -222,10 +222,10 @@ function medbeafgallery_image_pairs_metabox($post) {
             <div class="medbeafgallery-pro-overlay">
                 <div class="medbeafgallery-pro-overlay-content">
                     <span class="dashicons dashicons-lock"></span>
-                    <p><?php esc_html_e('This feature is available in PRO version', 'medical-before-after-gallery'); ?></p>
-                    <p class="pro-price-small"><strong><?php esc_html_e('Just $10 - One-Time Payment', 'medical-before-after-gallery'); ?></strong></p>
+                    <p><?php esc_html_e('This feature is available in the Pro Add-on', 'medical-before-after-gallery'); ?></p>
+                    <p class="pro-price-small"><strong><?php esc_html_e('One-time payment · Lifetime access', 'medical-before-after-gallery'); ?></strong></p>
                     <a href="https://medicalbeforeaftergallery.com/#pricing" target="_blank" class="button button-primary">
-                        <?php esc_html_e('Upgrade to PRO - $10', 'medical-before-after-gallery'); ?>
+                        <?php esc_html_e('Get the Pro Add-on', 'medical-before-after-gallery'); ?>
                     </a>
                 </div>
             </div>
@@ -306,10 +306,10 @@ function medbeafgallery_case_details_metabox($post) {
         <div class="medbeafgallery-pro-overlay">
             <div class="medbeafgallery-pro-overlay-content">
                 <span class="dashicons dashicons-lock"></span>
-                <p><?php esc_html_e('This feature is available in PRO version', 'medical-before-after-gallery'); ?></p>
-                <p class="pro-price-small"><strong><?php esc_html_e('Just $10 - One-Time Payment', 'medical-before-after-gallery'); ?></strong></p>
+                <p><?php esc_html_e('This feature is available in the Pro Add-on', 'medical-before-after-gallery'); ?></p>
+                <p class="pro-price-small"><strong><?php esc_html_e('One-time payment · Lifetime access', 'medical-before-after-gallery'); ?></strong></p>
                 <a href="https://medicalbeforeaftergallery.com/#pricing" target="_blank" class="button button-primary">
-                    <?php esc_html_e('Upgrade to PRO - $10', 'medical-before-after-gallery'); ?>
+                    <?php esc_html_e('Get the Pro Add-on', 'medical-before-after-gallery'); ?>
                 </a>
             </div>
         </div>

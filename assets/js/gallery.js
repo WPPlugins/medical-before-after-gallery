@@ -383,6 +383,9 @@ async function fetchGalleryData() {
         // Render initial gallery items
         renderGalleryItems();
 
+        // Signal that gallery data is loaded and rendered, so add-ons (e.g. the
+        // Pro deep-linking feature) can safely restore state or open a modal.
+        document.dispatchEvent(new CustomEvent('medbeafgallery:dataReady'));
 
         return galleryData;
     } catch (error) {
@@ -684,6 +687,18 @@ function applyAllFilters() {
     }
 
     console.log('Items after filtering:', filteredItems.length);
+
+    // Extension seam: allow add-ons (e.g. the Pro search/sort) to transform the
+    // filtered set before it is committed. Harmless when no add-on is present.
+    if (Array.isArray(window.medbeafgalleryItemTransforms)) {
+        window.medbeafgalleryItemTransforms.forEach(function (fn) {
+            try {
+                filteredItems = fn(filteredItems) || filteredItems;
+            } catch (e) {
+                console.error('medbeafgallery item transform failed:', e);
+            }
+        });
+    }
 
     // Update filtered items
     galleryConfig.filteredItems = filteredItems;
@@ -1251,8 +1266,14 @@ function showImagePair(item, index) {
         // before Cocoen calculates its dimensions
         requestAnimationFrame(() => {
             requestAnimationFrame(() => {
-                // Initialize Cocoen slider (modal must be visible at this point)
-                initBeforeAfterSlider(wrapper);
+                // Only initialize Cocoen now if we're opening directly in split
+                // view. For "before"/"after" defaults we defer initialization
+                // until the user switches to split, because Cocoen must be
+                // created while visible — initializing it hidden corrupts the
+                // slider's geometry (handle/clip computed at zero width).
+                if (previousViewMode === 'split') {
+                    initBeforeAfterSlider(wrapper);
+                }
 
                 // Apply the saved view mode
                 setViewMode(previousViewMode);
@@ -1388,10 +1409,32 @@ function setViewMode(mode) {
 
     // Update visibility based on view mode
     if (mode === 'split') {
-        // Show Cocoen slider, hide standalone images
-        if (cocoenEl) cocoenEl.style.display = '';
+        // Hide standalone images first so the slider isn't overlapped.
         if (standaloneBefore) standaloneBefore.style.display = 'none';
         if (standaloneAfter) standaloneAfter.style.display = 'none';
+
+        const existingComponent = wrapper.querySelector('cocoen-component');
+        const cocoenDiv = wrapper.querySelector('.cocoen');
+
+        if (!existingComponent && cocoenDiv) {
+            // First time split view is shown — initialize Cocoen now, while it
+            // is visible, so the slider geometry is calculated correctly. (When
+            // the default view is "before"/"after", init was deferred to here.)
+            cocoenDiv.style.display = '';
+            initBeforeAfterSlider(wrapper);
+        } else if (existingComponent) {
+            // Already initialized — ensure it is visible and recalculate, in
+            // case it was hidden when its dimensions were last computed.
+            existingComponent.style.display = '';
+            requestAnimationFrame(() => {
+                window.dispatchEvent(new Event('resize'));
+                requestAnimationFrame(() => {
+                    if (typeof fitCocoenToContainer === 'function') {
+                        fitCocoenToContainer(wrapper);
+                    }
+                });
+            });
+        }
     } else if (mode === 'before') {
         // Hide Cocoen slider, show before image only
         if (cocoenEl) cocoenEl.style.display = 'none';
@@ -1561,8 +1604,8 @@ function openModal(id) {
         }
     }
 
-    // Reset to split view
-    currentViewMode = 'split';
+    // Reset to the configured default view mode (Pro add-on may override; defaults to 'split')
+    currentViewMode = (window.medbeafgalleryGalleryConfig && window.medbeafgalleryGalleryConfig.defaultViewMode) || 'split';
 
     // Clear image pairs container
     if (imagePairsContainer) {

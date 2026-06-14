@@ -55,7 +55,7 @@ function medbeafgallery_shortcode($atts) {
         'ctaText' => esc_html($atts['cta_text']),
         'ctaLink' => esc_url($atts['cta_link']),
         'showCta' => esc_attr($atts['show_cta']),
-        'categoryDisplayMode' => esc_attr($settings['category_display_mode'] ?? 'grid'),
+        'categoryDisplayMode' => 'carousel',
         'galleryEndpoint' => 'gallery-data',
         'categoriesEndpoint' => 'categories',
         'restBase' => esc_url_raw(rest_url('medical-before-after-gallery/v1')),
@@ -74,7 +74,7 @@ function medbeafgallery_shortcode($atts) {
         <!-- Gallery content -->
         <div class="medbeafgallery-gallery-content" id="medbeafgallery-gallery-content">
             <!-- Category Carousel - now populated by PHP -->
-            <?php echo wp_kses_post(medbeafgallery_render_category_carousel($settings['category_display_mode'] ?? 'grid')); ?>
+            <?php echo wp_kses_post(medbeafgallery_render_category_carousel('carousel')); ?>
 
             <div class="medbeafgallery-gallery-layout">
                 <?php do_action('medbeafgallery_before_gallery_main'); ?>
